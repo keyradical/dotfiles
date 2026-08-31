@@ -438,6 +438,92 @@ print("[dotfiles] overlays applied: " + (", ".join(applied) if applied else "non
 PY
 ok "Claude settings generated"
 
+# ── pi (coding agent) settings ────────────────────────────────────────
+
+# ~/.pi/agent/settings.json is generated, not symlinked. Pi rewrites
+# `lastChangelogVersion` on every update, so symlinking would dirty the repo
+# on each changelog.
+#
+# Optional config/pi/settings.local.json (gitignored) is merged over the base
+# for one-off tweaks on a single box. In it, a null value DELETES that key from
+# the base, and keys starting with "//" are treated as comments and dropped.
+#
+# A small set of local-state keys (lastChangelogVersion, trackingId) is carried
+# forward from any existing generated file so re-running this after a pi
+# update does not lose them or churn the output. The repo base is the source
+# of truth for everything else.
+PI_SETTINGS_OUT="${HOME}/.pi/agent/settings.json"
+
+info "Generating $PI_SETTINGS_OUT"
+mkdir -p "${HOME}/.pi/agent"
+
+if [[ -L "$PI_SETTINGS_OUT" ]]; then
+    info "Removing legacy settings.json symlink"
+    rm "$PI_SETTINGS_OUT"
+fi
+
+"$PYTHON_BIN" - "$BASEDIR/config/pi/settings.json" \
+               "$BASEDIR/config/pi/settings.local.json" "$PI_SETTINGS_OUT" <<'PY'
+import json, os, sys, shutil
+
+base_path, local_path, out_path = sys.argv[1:4]
+
+# Keys pi mutates that are pure local state, not user intent. Carried forward
+# from the existing generated file so re-running ./install after a pi update
+# neither drops them nor needlessly rewrites the file.
+LOCAL_STATE_KEYS = ("lastChangelogVersion", "trackingId")
+
+def load(p):
+    if not os.path.isfile(p):
+        return None
+    with open(p) as f:
+        return json.load(f)
+
+def merge(base, over):
+    for k, v in over.items():
+        if k.startswith("//"):
+            continue
+        if v is None:
+            base.pop(k, None)
+        elif isinstance(v, dict) and isinstance(base.get(k), dict):
+            merge(base[k], v)
+        else:
+            base[k] = v
+    return base
+
+result = load(base_path)
+if result is None:
+    sys.exit(f"missing base config: {base_path}")
+
+applied = []
+over = load(local_path)
+if over is not None:
+    merge(result, over)
+    applied.append(os.path.basename(local_path))
+
+# Preserve local-state keys from the existing generated file, if any.
+existing = load(out_path)
+if existing:
+    for k in LOCAL_STATE_KEYS:
+        if k in existing and k not in result:
+            result[k] = existing[k]
+
+rendered = json.dumps(result, indent=2) + "\n"
+
+if os.path.isfile(out_path):
+    with open(out_path) as f:
+        current = f.read()
+    if current != rendered:
+        shutil.copy2(out_path, out_path + ".bak")
+        print(f"[dotfiles] pi settings.json differed; previous saved to {out_path}.bak")
+
+with open(out_path, "w") as f:
+    f.write(rendered)
+
+print("[dotfiles] pi local overlay applied: " + (", ".join(applied) if applied else "none"))
+PY
+ok "pi settings generated"
+
 # ── Starship ────────────────────────────────────────────────────────────────
 
 # zshrc runs `eval "$(starship init zsh)"` with no guard, so linking zshrc

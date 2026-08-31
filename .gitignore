@@ -30,3 +30,6 @@ karabiner_*.json
 
 # Claude — per-machine settings overlay, local to one box
 config/claude/settings.local.json
+
+# pi — local-only settings overrides, one box
+config/pi/settings.local.json
