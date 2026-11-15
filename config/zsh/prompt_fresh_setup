@@ -53,10 +53,6 @@ prompt_fresh_setup() {
   fi
 
   local userhost=$USER
-  if [ "$SSH_CONNECTION" != "" ] || [ "$container" != "" ]; then
-    local user="$user@%{%F{$purple}%}%M%{%f%}"
-    local userhost="$userhost@`hostname`"
-  fi
 
   PS1="$user "
   PS2="${(l:${#userhost}:: :)} "

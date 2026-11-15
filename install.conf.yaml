@@ -1,5 +1,5 @@
-# Shared dotbot config — applied on every host (mac, pc, laptop).
-# Host-specific overlays live in hosts/<host>/install.conf.yaml.
+# dotbot config for this Mac. ./install applies this file, then the AeroSpace
+# links in hosts/mac/install.conf.yaml.
 
 - defaults:
     link:
@@ -25,7 +25,7 @@
     # ---- Git ----
     ~/.gitconfig: gitconfig
 
-    # ---- ~/.config subdirs (shared across all hosts) ----
+    # ---- ~/.config subdirs ----
     ~/.config/nvim:          config/nvim
     ~/.config/tmux:          config/tmux
     ~/.config/zsh:           config/zsh
@@ -33,17 +33,10 @@
     ~/.config/git:           config/git
     ~/.config/starship.toml: config/starship.toml
 
-    # ---- ~/.local/bin shims (zshenv already has this on PATH) ----
-    # Stand-ins for the browser launchers that OAuth flows shell out to. Absent
-    # on a bare Ubuntu box; harmless on macOS, where nothing calls them.
-    ~/.local/bin/xdg-open:       config/bin/xdg-open
-    ~/.local/bin/x-www-browser:  config/bin/xdg-open
-    ~/.local/bin/www-browser:    config/bin/xdg-open
-
     # ---- Claude Code ----
-    # settings.json is NOT linked: ./install generates it by merging
-    # config/claude/settings.json with the per-host overlay
-    # config/claude/settings.<host>.json. Linking it would also mean every
+    # settings.json is NOT linked: ./install generates it from
+    # config/claude/settings.json plus the optional, gitignored
+    # config/claude/settings.local.json. Linking it would also mean every
     # /config tweak landed as an uncommitted change in this repo.
     ~/.claude/hooks:         config/claude/hooks
 

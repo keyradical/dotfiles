@@ -34,25 +34,12 @@ MANPATH=$HOME/.local/share/man:$MANPATH
 INFOPATH=$HOME/.local/share/info:$INFOPATH
 
 # Add ccache compiler aliases to PATH and use XDG base dir paths
-if [ `uname` = Darwin ]; then
-  if [ `uname -m` = arm64 ]; then
-    homebrew_root=/opt/homebrew
-    [ -d /opt/homebrew/bin ] && \
-      PATH=$homebrew_root/bin:$PATH
-  else
-    homebrew_root=/usr/local
-  fi
-  [ -d $homebrew_root/opt/python/libexec/bin ] && \
-    PATH=$homebrew_root/opt/python/libexec/bin:$PATH
-  [ -f $homebrew_root/bin/ccache ] && \
-    PATH=$homebrew_root/opt/ccache/libexec:$PATH
-elif [ -f /usr/bin/ccache ]; then
-  if [ -d /usr/lib/ccache/bin ]; then
-    PATH=/usr/lib/ccache/bin:$PATH
-  elif [ -d /usr/lib/ccache ]; then
-    PATH=/usr/lib/ccache:$PATH
-  fi
-fi
+[ -d /opt/homebrew/bin ] && \
+  PATH=/opt/homebrew/bin:$PATH
+[ -d /opt/homebrew/opt/python/libexec/bin ] && \
+  PATH=/opt/homebrew/opt/python/libexec/bin:$PATH
+[ -f /opt/homebrew/bin/ccache ] && \
+  PATH=/opt/homebrew/opt/ccache/libexec:$PATH
 export CCACHE_CONFIGPATH=${XDG_CONFIG_HOME:-$HOME/.config}/ccache
 export CCACHE_DIR=${XDG_CACHE_HOME:-$HOME/.cache}/ccache
 
@@ -81,8 +68,8 @@ if command -v fzf &> /dev/null; then
   export FZF_DEFAULT_OPTS='--no-bold'
 fi
 
-# Use ~/.local for pip installs on macOS
-[ "`uname`" = "Darwin" ] && export PYTHONUSERBASE=$HOME/.local
+# Use ~/.local for pip installs
+export PYTHONUSERBASE=$HOME/.local
 
 # Change colors used by less and man
 export LESS_TERMCAP_mb=`printf "\e[0;31m"`
@@ -123,8 +110,6 @@ command -v conan &> /dev/null && \
   export CONAN_USER_HOME=$HOME/.local/share/conan
 command -v docker &> /dev/null && \
   export DOCKER_CONFIG=$HOME/.local/share/docker
-export GTK_RC_FILES=${XDG_CONFIG_HOME:-$HOME/.config}/gtk/gtkrc
-export GTK2_RC_FILES=${XDG_CONFIG_HOME:-$HOME/.config}/gtk-2.0/gtkrc
 export PYLINTHOME=${XDG_CACHE_HOME:-$HOME/.cache}/pylint
 command -v rustup &> /dev/null && \
   export RUSTUP_HOME=$HOME/.local/share/rustup
@@ -136,81 +121,6 @@ export GOPATH=$HOME/.local/share/go
 export GOCACHE=${XDG_CACHE_HOME:-$HOME/.cache}/go/build
 export GOMODCACHE=${XDG_CACHE_HOME:-$HOME/.cache}/go/pkg/mod
 export GOTMPDIR=${XDG_CACHE_HOME:-$HOME/.cache}/go/tmp
-# export DISPLAY=:0  # disabled: causes issues under pure Wayland sessions (e.g. Sway)
-
-# CUDA toolkit
-if [ -d /usr/local/cuda/bin ]; then
-  PATH=/usr/local/cuda/bin:$PATH
-fi
-if [ -d /usr/local/cuda/lib64 ]; then
-  export LD_LIBRARY_PATH=/usr/local/cuda/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
-fi
-# Use gcc-15/g++-15 as CUDA host compiler if available (Fedora 44 gcc is too new for nvcc)
-if [ -x /usr/bin/g++-15 ]; then
-  export CUDAHOSTCXX=/usr/bin/g++-15
-  # nvcc ignores CUDAHOSTCXX for its version check; wrap it to always use g++-15
-  nvcc() { command nvcc -ccbin /usr/bin/g++-15 "$@"; }
-fi
 
 # Source cargo env if present (provides PATH for cargo-installed bins)
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-
-# A forwarded ssh agent lives at a per-connection path like
-# /tmp/auth-agentNNNN/listener.sock, and that socket dies with the connection.
-# tmux outlives it: `tmux new -A` reattaches a session whose panes still hold
-# the old path, and update-environment only refreshes the session environment
-# on attach, never the environment of already-running panes. Result is a dead
-# SSH_AUTH_SOCK in every long-lived pane and git@github.com failing there while
-# a fresh ssh works fine.
-#
-# Point everything at one stable path instead and re-aim the symlink on each new
-# connection, so existing panes recover the moment you reconnect.
-#
-# This belongs in zshenv, not zshrc: `ssh -t host -- tmux new -A -s main` runs
-# tmux via `$SHELL -c`, which sources zshenv only.
-if [ -n "$SSH_CONNECTION" ] && [ -S "$SSH_AUTH_SOCK" ] \
-   && [ "$SSH_AUTH_SOCK" != "$HOME/.ssh/agent.sock" ]; then
-  # Only claim the shared link when it is missing or already dead. Several ssh
-  # connections can be open at once (a second terminal, a port-forward, a
-  # one-off `ssh host cmd`), and each runs this file. Re-aiming a *working* link
-  # at this connection's socket would break every pane belonging to the other
-  # connections the moment this one closes.
-  if ! SSH_AUTH_SOCK="$HOME/.ssh/agent.sock" ssh-add -l >/dev/null 2>&1; then
-    mkdir -p "$HOME/.ssh" && ln -sf "$SSH_AUTH_SOCK" "$HOME/.ssh/agent.sock"
-  fi
-fi
-[ -S "$HOME/.ssh/agent.sock" ] && export SSH_AUTH_SOCK="$HOME/.ssh/agent.sock"
-
-# Coder workspaces inject GIT_SSH_COMMAND='<tmp>/coder gitssh --', which routes
-# git through the workspace's own key instead of the forwarded agent. That key
-# is not on my GitHub account, so every fetch/push fails with
-# "Permission denied (publickey)" even though `ssh -T git@github.com` succeeds.
-#
-# Prefer my own forwarded key when one is actually reachable; otherwise leave
-# coder's wrapper alone, since it is better than no auth at all.
-case "${GIT_SSH_COMMAND:-}" in
-  *"coder gitssh"*)
-    if [ -S "${SSH_AUTH_SOCK:-}" ] && ssh-add -l >/dev/null 2>&1; then
-      unset GIT_SSH_COMMAND
-    fi
-    ;;
-esac
-
-# Some CLIs consult $BROWSER instead of shelling out to xdg-open, so point it at
-# the same shim. Only over ssh: on a desktop the real browser should win.
-if [ -n "$SSH_CONNECTION" ] && [ -x "$HOME/.local/bin/xdg-open" ]; then
-  export BROWSER="$HOME/.local/bin/xdg-open"
-fi
-
-# oh-my-claudecode is a desktop-only convenience. ./install writes
-# ~/.dotfiles-host only for mac/pc/laptop, so its absence means a lean install:
-# a headless remote box, where OMC's agent orchestration is just overhead.
-#
-# Note this only quietens OMC's own scripts, which check the variable
-# themselves. It does NOT stop Claude Code from invoking the hooks — those are
-# registered by the plugin being enabled in settings.json, and the wrapper
-# (scripts/run.cjs) never reads this variable. The wrapper needs node 14+ to
-# parse at all, which is why ubuntu-install.sh installs a modern node.
-if [ ! -f "$HOME/.dotfiles-host" ]; then
-  export DISABLE_OMC=1
-fi

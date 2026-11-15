@@ -3,10 +3,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
-#if __linux__
 #include <sys/wait.h>
-#endif
+#include <unistd.h>
 
 #ifdef DEBUG
 #define check(CONDITION)                                                       \

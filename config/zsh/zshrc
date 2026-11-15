@@ -17,9 +17,6 @@ source-plugin() {
   fi
 }
 
-# Add neo vim to PATH (Linux tarball install location, harmless if missing)
-[ -d /opt/nvim-linux64/bin ] && export PATH="$PATH:/opt/nvim-linux64/bin"
-
 # Add cargo bin to PATH (XDG layout from CARGO_HOME in zshenv)
 [ -d "$HOME/.local/share/cargo/bin" ] && \
   export PATH="$PATH:$HOME/.local/share/cargo/bin"
@@ -213,21 +210,9 @@ alias gs='git status'
 alias gst='git stash'
 alias gsp='git stash pop'
 
-case `uname` in
-  Linux)
-    alias ls='ls -F --color=auto'
-    if command -v cgdb &> /dev/null; then
-      alias debug='cgdb --args'
-    elif command -v gdb &> /dev/null; then
-      alias debug='gdb --args'
-    fi
-    ;;
-  Darwin)
-    alias ls='ls -GFh'
-    command -v lldb &> /dev/null && \
-      alias debug='lldb --'
-    ;;
-esac
+alias ls='ls -GFh'
+command -v lldb &> /dev/null && \
+  alias debug='lldb --'
 
 command -v wol > /dev/null && \
   alias wakeonlan='wol'

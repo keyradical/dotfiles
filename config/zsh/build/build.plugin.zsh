@@ -6,26 +6,8 @@ alias build="build-dir --build"
 
 # Detect installed debugger and set the `debug` alias to debug a program with
 # command line arguments.
-if [ `uname` = Linux ]; then
-  autoload -U regexp-replace
-  function vimdebug() {
-    # For each item in $* replace * and \* and then replace \ with \\
-    local args=()
-    for arg in "$@"; do
-      regexp-replace arg '\*' '\\*'
-      args+=($arg)
-    done
-    nvim "+packadd termdebug" "+TermdebugCommand $args"
-  }
-  if command -v nvim &> /dev/null; then
-    alias debug=vimdebug
-  elif command -v gdb &> /dev/null; then
-    alias debug='gdb --args'
-  fi
-elif [ `uname` = Darwin ]; then
-  command -v lldb &> /dev/null && \
-    alias debug='lldb --'
-fi
+command -v lldb &> /dev/null && \
+  alias debug='lldb --'
 
 # Interactively choose a `~build` directory for `build` to build.
 build-dir() {
@@ -108,9 +90,7 @@ EOF
 
   # If `Makefile` exists in alias `make`, return.
   if [ -f $local_build_dir/Makefile ]; then
-    [ `uname` = Darwin ] && \
-      local cpu_count=`sysctl -n hw.ncpu` ||
-      local cpu_count=`grep -c '^processor' /proc/cpuinfo`
+    local cpu_count=`sysctl -n hw.ncpu`
     build="make -j $cpu_count -C $local_build_dir"
   fi
 

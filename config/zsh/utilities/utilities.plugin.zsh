@@ -2,27 +2,9 @@
 
 autoload colors && colors
 
-# Abstract different ways to copy to the clipboard.
-if [ -n "$SSH_CONNECTION" ] ; then
-  # Use OSC-52 to set the clipboard
-  alias copy='base64 | xargs -0 printf "\033]52;c;%s\a"'
-elif [ "`uname`" = "Darwin" ]; then
-  # Use pbcopy to set the clipboard
-  alias copy='pbcopy'
-elif which xclip &> /dev/null; then
-  # Use xclip to set the clipboard
-  alias copy='xclip -selection c'
-fi
-
-# Abstract different ways to paste from the clipboard.
-# TODO: Use OSC-52 to get the clipboard, not widely supported though
-if [ "`uname`" = "Darwin" ]; then
-  # Use pbpaste to get the clipboard
-  alias paste='pbpaste'
-elif which xclip &> /dev/null; then
-  # Use xclip to get the clipboard
-  alias paste='xclip -selection c -o'
-fi
+# Copy to and paste from the clipboard.
+alias copy='pbcopy'
+alias paste='pbpaste'
 
 # Passthrough an escape sequences tmux doesn't know about.
 tmux-dcs-passthrough() {
@@ -112,7 +94,7 @@ extract() {
     case $1 in
       *.tar.bz2)  tar xvjf $1 ;;
       *.tar.gz)   tar xvzf $1 ;;
-      *.tar.xz)   [ `"uname"` = "Darwin" ] && tar xvJf $1 || tar xf $1 ;;
+      *.tar.xz)   tar xvJf $1 ;;
       *.bz2)      bunzip2 $1 ;;
       *.rar)      unrar x $1 ;;
       *.gz)       gunzip $1 ;;
@@ -170,10 +152,6 @@ extract() {
 #     fi
 #   }
 # fi
-
-ls-iommu() {
-  $HOME/.config/zsh/ls-iommu.sh | sort -n
-}
 
 # Fuzzy history search with fzf
 function .fzf-history-search() {
