@@ -11,7 +11,8 @@ PLUGIN_DIR="$CONFIG_DIR/plugins"
 BG=0xff1a1b26
 FG=0xffa9b1d6
 
-sketchybar --bar position=top height=32 color=$BG shadow=off sticky=on topmost=window
+# 38 high: the height of the MacBook notch strip, so the bar fills it exactly.
+sketchybar --bar position=top height=38 color=$BG shadow=off sticky=on topmost=window
 
 sketchybar --default \
   icon.font="JetBrainsMono Nerd Font:Bold:13.0" \
