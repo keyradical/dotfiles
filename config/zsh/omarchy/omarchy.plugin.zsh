@@ -1,12 +1,7 @@
-# Omarchy's shell aliases and tools, ported to zsh from omacom/omarchy v4.5.0
-# (default/bash/aliases, default/bash/init, default/bash/fns/tmux).
-#
-# Omarchy ships these for bash, so its updates do not reach this copy. After an
-# Omarchy update, compare with $OMARCHY_PATH/default/bash/ and port what is new.
-#
-# Left out: open() (it hides the macOS `open`), sff (GNU find), the drive and
-# rsync helpers, and the docker, rails, herdr, opencode and omarchy-agent
-# shortcuts. Every tool is optional: an alias is set only when its tool exists.
+# Omarchy's bash aliases and tools (omacom/omarchy v4.5.0 default/bash/), in
+# zsh. Omarchy updates do not reach this copy: compare with
+# $OMARCHY_PATH/default/bash/ after one. Left out: open() (hides the macOS open),
+# sff (GNU find), drive, rsync, docker, rails, herdr and agent shortcuts.
 
 # ── Tools ───────────────────────────────────────────────────────────────────
 

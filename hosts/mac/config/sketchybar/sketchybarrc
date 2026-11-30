@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# SketchyBar draws only the AeroSpace workspace numbers, inside the normal
-# macOS menu bar, just left of the MacBook notch (at the centre on a screen
-# without one). The bar itself is transparent, so the macOS menu bar keeps its
-# clock, battery and status icons.
-#
-# 1-5 always, 6-9 only when they have windows, empty ones dimmed, the focused
-# one highlighted. Click a number to switch. AeroSpace sends
-# aerospace_workspace_change (see aerospace.toml).
+# The AeroSpace workspace numbers inside the macOS menu bar, left of the notch
+# (the centre on a screen without one); the bar itself is transparent. 1-5
+# always, 6-9 when they have windows; click to switch. AeroSpace sends
+# aerospace_workspace_change and moves the highlight (aerospace.toml).
 
 PLUGIN_DIR="$CONFIG_DIR/plugins"
 

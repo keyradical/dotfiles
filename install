@@ -1,33 +1,25 @@
 #!/usr/bin/env bash
 #
-# Bootstrap script for macOS and Omarchy (Arch Linux): applies install.conf.yaml,
-# then the links for this OS in hosts/<os>/install.conf.yaml (hosts/mac or
-# hosts/omarchy).
+# Install the base dotfiles on macOS or Omarchy.
 #
-# Beyond linking, this script installs the userspace runtime deps that the
-# linked configs require unconditionally: dotbot, starship (zshrc evals it),
-# the zsh plugins (zshrc sources them) and the Mojo treesitter parser.
+# Applies install.conf.yaml, then hosts/<os>/install.conf.yaml (mac or omarchy),
+# and installs what the linked configs need: dotbot, starship, the zsh plugins,
+# Omarchy's CLI tools, the Mojo treesitter parser and, on macOS, SketchyBar and
+# AltTab. OS packages (zsh, tmux, nvim, a compiler) come from brew or pacman.
 #
-# It does NOT install OS packages (zsh, tmux, nvim, a compiler). Install those
-# with brew on macOS or pacman on Omarchy.
-#
-# An overlay repo (a second dotfiles repo with machine-specific files) runs its
-# own install after this one and links its files into the overlay slots:
-# config/zsh/local.d/, config/git/local, config/nvim/lua/overlay/.
+# An overlay repo runs its own install after this one and links its files into
+# the overlay slots (README.md).
 
 set -euo pipefail
 
 BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ZSH_PLUGINS_DIR="${HOME}/.local/share/zsh/plugins"
 
 info()  { printf '\r[ .. ] %s\n' "$*"; }
 ok()    { printf '\r[ OK ] %s\n' "$*"; }
 warn()  { printf '\r[WARN] %s\n' "$*" >&2; }
 die()   { printf '\r[FAIL] %s\n' "$*" >&2; exit 1; }
-
 command_exists() { command -v "$1" >/dev/null 2>&1; }
 
-# hosts/<HOST>/install.conf.yaml holds the links for this OS only.
 case "$(uname -s)" in
     Darwin) HOST=mac ;;
     Linux)
@@ -37,18 +29,12 @@ case "$(uname -s)" in
     *) die "Unsupported OS: $(uname -s)" ;;
 esac
 
-# pipx and `pip install --user` drop binaries into ~/.local/bin.
-# config/zsh/zshenv puts that on PATH, but this script runs under bash, which
-# does not read zshenv. Prepend it so tools installed below are visible to the
-# command_exists checks that follow.
+# pipx installs into ~/.local/bin; this script runs under bash, without zshenv.
 export PATH="${HOME}/.local/bin:${PATH}"
 
-# ── Install dotbot ──────────────────────────────────────────────────────────
+# ── dotbot ──────────────────────────────────────────────────────────────────
 
-install_dotbot() {
-    if command_exists dotbot; then
-        return
-    fi
+if ! command_exists dotbot; then
     info "Installing dotbot..."
     if command_exists brew; then
         brew install dotbot
@@ -57,510 +43,180 @@ install_dotbot() {
     elif [[ $HOST == mac ]]; then
         die "dotbot needs brew or pipx. Install Homebrew first."
     else
-        die "dotbot needs pipx. Install it with: sudo pacman -S python-pipx"
+        die "dotbot needs pipx: sudo pacman -S python-pipx"
     fi
-    command_exists dotbot || die "dotbot installed but not on PATH. Add ~/.local/bin to PATH and re-run."
-    ok "dotbot installed"
-}
+    command_exists dotbot || die "dotbot is installed but not on PATH."
+fi
 
-# clean_link_conflicts (below) parses the dotbot YAML with PyYAML. The system
-# python3 frequently lacks it — homebrew's python3 on macOS does — and because
-# that python3 call is the last command in the function with its stderr
-# discarded, a missing PyYAML used to abort this whole script under `set -e`
-# with no output at all and exit 1.
-#
-# dotbot itself cannot run without PyYAML, so whichever interpreter dotbot was
-# installed against is guaranteed to have it. Prefer that one, then fall back to
-# python3. The import test is the real gate, so a shebang we cannot parse just
-# falls through harmlessly.
+# The link check below needs PyYAML. dotbot cannot run without it, so use
+# dotbot's own interpreter first, then python3.
 PYTHON_BIN=""
-resolve_python() {
-    local candidates=() dotbot_bin shebang interp py
-
-    dotbot_bin="$(command -v dotbot || true)"
-    if [[ -n "$dotbot_bin" && -f "$dotbot_bin" ]]; then
-        shebang="$(head -1 "$dotbot_bin")"
-        if [[ "$shebang" == '#!'* ]]; then
-            interp="${shebang#\#!}"
-            # Handle `#!/usr/bin/env python3` as well as an absolute path.
-            [[ "$interp" == */env\ * ]] && interp="${interp##*env }"
-            [[ "$interp" == *python* ]] && candidates+=("$interp")
-        fi
+dotbot_python="$(head -1 "$(command -v dotbot)" | sed -e 's/^#!//' -e 's#.*/env ##')"
+for py in "$dotbot_python" python3; do
+    if command_exists "$py" && "$py" -c 'import yaml' >/dev/null 2>&1; then
+        PYTHON_BIN="$py"
+        break
     fi
-    candidates+=(python3)
+done
+[[ -n $PYTHON_BIN ]] || die "No python with PyYAML found: pip3 install --user pyyaml"
 
-    for py in "${candidates[@]}"; do
-        if command_exists "$py" && "$py" -c 'import yaml' >/dev/null 2>&1; then
-            PYTHON_BIN="$py"
-            return 0
-        fi
-    done
+# ── Links ───────────────────────────────────────────────────────────────────
 
-    warn "No python interpreter with PyYAML found (needed to clear conflicting files)."
-    die "Install it with: pip3 install --user pyyaml"
-}
+# dotbot (force: false) will not replace a real file or folder with a link. Move
+# such a file aside to ~/.dotfiles-replaced/<time>/, never delete it: on Omarchy
+# it is the seeded default config, which may hold local edits.
+move_conflicts_aside() {
+    "$PYTHON_BIN" - "$1" <<'PY'
+import os, shutil, sys, time, yaml
 
-install_dotbot
-resolve_python
-ok "Using $PYTHON_BIN for link-conflict cleanup"
-
-# ── Run dotbot with the right combination of YAMLs ─────────────────────────
-
-# Dotbot refuses to replace an existing real file/dir with a symlink when
-# force: false (our default). This helper scans the YAML for link targets and
-# removes any that are real files/dirs (not symlinks) so dotbot can proceed.
-clean_link_conflicts() {
-    local conf="$1"
-    "$PYTHON_BIN" - "$conf" "$BASEDIR" <<'PY'
-import os, sys, yaml, shutil
-
-conf = sys.argv[1]
-BASEDIR = os.path.abspath(sys.argv[2])
-import time
-BACKUP_DIR = os.path.expanduser('~/.dotfiles-replaced/' + time.strftime('%Y%m%d-%H%M%S'))
-if not os.path.isfile(conf):
-    sys.exit(0)
-
-with open(conf) as f:
-    data = yaml.safe_load(f) or []
-
-for item in data:
-    if not isinstance(item, dict):
-        continue
-    links = item.get("link")
-    if not links:
-        continue
-    # dotbot link: can be a flat dict or a list of dicts
-    targets = []
-    if isinstance(links, dict):
-        targets = list(links.keys())
-    elif isinstance(links, list):
-        for entry in links:
-            if isinstance(entry, dict):
-                targets.extend(entry.keys())
-
-    for target in targets:
+home = os.path.expanduser("~")
+backup = os.path.join(home, ".dotfiles-replaced", time.strftime("%Y%m%d-%H%M%S"))
+for item in yaml.safe_load(open(sys.argv[1])) or []:
+    for target in (item.get("link") or {}) if isinstance(item, dict) else []:
         target = os.path.expanduser(target)
-
-        # If the target itself is a symlink, dotbot will relink it — skip.
-        if os.path.islink(target):
-            continue
-
-        # If a parent directory is a symlink to the repo, the user has an
-        # old whole-dir symlink (e.g. ~/.config/sway -> repo/config/sway).
-        # Removing a file *inside* it would delete the repo file. Break the
-        # parent symlink first by removing it.
-        parent = os.path.dirname(target)
-        while parent and parent != os.path.expanduser("~") and parent != "/":
-            if os.path.islink(parent):
-                real = os.path.realpath(parent)
-                if real.startswith(BASEDIR):
-                    print(f"[dotfiles] Breaking legacy symlink: {parent} -> {real}")
-                    os.remove(parent)
-                    break
-            parent = os.path.dirname(parent)
-
-        if os.path.exists(target):
-            # Move it aside, never delete it: on Omarchy this is the seeded
-            # default config, which may hold local edits.
-            home = os.path.expanduser("~")
-            dest = os.path.join(BACKUP_DIR, os.path.relpath(target, home))
+        if os.path.exists(target) and not os.path.islink(target):
+            dest = os.path.join(backup, os.path.relpath(target, home))
             os.makedirs(os.path.dirname(dest), exist_ok=True)
-            print(f"[dotfiles] Moving conflicting real file/dir aside: {target} -> {dest}")
+            print(f"[dotfiles] moved {target} aside to {dest}")
             shutil.move(target, dest)
 PY
 }
 
-run_dotbot() {
-    local conf="$1"
-    clean_link_conflicts "$conf"
+for conf in "$BASEDIR/install.conf.yaml" "$BASEDIR/hosts/$HOST/install.conf.yaml"; do
+    move_conflicts_aside "$conf"
     info "Applying $conf"
     dotbot -d "$BASEDIR" -c "$conf"
-}
+done
 
-# Legacy Mac layout migration.
-# Older Mac dotfiles linked the entire ~/.config as one symlink into the repo,
-# which meant app-managed dirs (gh, github-copilot, fish, opencode, bk.yaml,
-# htop) ended up physically in the repo. This setup uses per-subdir symlinks
-# instead, so ~/.config must be a real directory.
-#
-# This function is idempotent: it parks any untracked entries in repo/config/
-# into ~/.config-migration/ once, drops the legacy symlink, and at the end
-# moves the parked entries back into the new real ~/.config. If interrupted
-# part-way, re-running just resumes from wherever it stopped.
-MIGRATION_DIR="${HOME}/.config-migration"
-
-park_untracked_config() {
-    if [[ ! -L "$HOME/.config" ]]; then return; fi
-    local target
-    target="$(readlink "$HOME/.config")"
-    case "$target" in
-        "$BASEDIR/config"|*"/.dotfiles/config") ;;
-        *) return ;;
-    esac
-
-    info "Legacy ~/.config symlink detected — migrating to per-subdir layout"
-    mkdir -p "$MIGRATION_DIR"
-
-    # Build a newline-separated, deduped list of candidate top-level entries
-    # under repo/config/ to preserve. Tracked entries (nvim, tmux, zsh, etc.)
-    # stay put — dotbot will symlink them into the new ~/.config. Anything
-    # else is app data that lives in the repo only because of the legacy
-    # whole-dir symlink, and needs to be parked.
-    local candidates
-    candidates=$(
-        {
-            if command -v git >/dev/null 2>&1 && [[ -d "$BASEDIR/.git" ]]; then
-                # --exclude-standard skips gitignored files like
-                # config/nvim/lazy-lock.json — without it, we'd extract
-                # "nvim" and incorrectly park the whole nvim dir.
-                ( cd "$BASEDIR" && \
-                  git ls-files --others --exclude-standard \
-                      --directory --no-empty-directory config/ ) \
-                  | awk -F/ '$1=="config" && $2!="" { print $2 }'
-            fi
-            printf 'bk.yaml\nfish\ngh\ngithub-copilot\nhtop\nopencode\n'
-        } | sort -u
-    )
-
-    local count=0
-    local name src dst
-    while IFS= read -r name; do
-        [[ -z "$name" ]] && continue
-        src="$target/$name"          # resolves through the legacy symlink
-        dst="$MIGRATION_DIR/$name"
-        if [[ ! -e "$src" && ! -L "$src" ]]; then continue; fi
-        if [[ -e "$dst" || -L "$dst" ]]; then
-            warn "Already parked: $dst (skipping)"
-            continue
-        fi
-        mv "$src" "$dst"
-        count=$((count+1))
-    done <<< "$candidates"
-
-    if [[ $count -eq 1 ]]; then
-        ok "Parked $count entry -> $MIGRATION_DIR"
-    else
-        ok "Parked $count entries -> $MIGRATION_DIR"
-    fi
-
-    rm "$HOME/.config"
-    ok "Removed legacy ~/.config symlink"
-}
-
-restore_parked_config() {
-    if [[ ! -d "$MIGRATION_DIR" ]]; then return; fi
-    info "Restoring parked entries into ~/.config"
-    local moved=0 skipped=0
-    shopt -s nullglob dotglob
-    for entry in "$MIGRATION_DIR"/*; do
-        local name; name="$(basename "$entry")"
-        local dst="$HOME/.config/$name"
-        if [[ -e "$dst" || -L "$dst" ]]; then
-            warn "  ~/.config/$name already exists; leaving $entry in $MIGRATION_DIR"
-            skipped=$((skipped+1))
-            continue
-        fi
-        mv "$entry" "$dst"
-        moved=$((moved+1))
-    done
-    shopt -u nullglob dotglob
-    rmdir "$MIGRATION_DIR" 2>/dev/null && ok "Restore complete ($moved moved)" || \
-        warn "$skipped item(s) left in $MIGRATION_DIR — review and merge manually"
-}
-
-park_untracked_config
-
-run_dotbot "$BASEDIR/install.conf.yaml"
-run_dotbot "$BASEDIR/hosts/$HOST/install.conf.yaml"
-
-# Restore any app data that the legacy-layout migration parked aside.
-restore_parked_config
-
-# ── nvim theme ──────────────────────────────────────────────────────────────
-
-# lua/plugins/theme.lua is the colour scheme spec, as in Omarchy's nvim. On
-# Omarchy it links to the live theme, so `omarchy theme set` also recolours nvim
-# (the hot-reload plugin applies it at once). macOS has no Omarchy theme, so it
-# links to the vendored Tokyo Night spec. The link is gitignored.
-NVIM_THEME_LINK="$BASEDIR/config/nvim/lua/plugins/theme.lua"
+# lua/plugins/theme.lua is the nvim colour scheme, as in Omarchy's nvim. On
+# Omarchy it follows the live theme (`omarchy theme set` recolours nvim at once);
+# macOS gets the vendored Tokyo Night. The link is gitignored.
 if [[ $HOST == omarchy ]]; then
-    NVIM_THEME_TARGET="${HOME}/.local/state/omarchy/current/theme/neovim.lua"
+    nvim_theme="${HOME}/.local/state/omarchy/current/theme/neovim.lua"
 else
-    NVIM_THEME_TARGET="$BASEDIR/config/nvim/omarchy/tokyo-night.lua"
+    nvim_theme="$BASEDIR/config/nvim/omarchy/tokyo-night.lua"
 fi
-ln -sfn "$NVIM_THEME_TARGET" "$NVIM_THEME_LINK"
-ok "nvim theme -> $NVIM_THEME_TARGET"
+ln -sfn "$nvim_theme" "$BASEDIR/config/nvim/lua/plugins/theme.lua"
+ok "nvim theme -> $nvim_theme"
 
-# On Omarchy, pi follows the Omarchy theme: omarchy-theme-set-pi writes
-# "theme": "omarchy-system" into the generated settings, so keep it there in the
-# gitignored local overlay, or the next install would drop it.
-PI_LOCAL="$BASEDIR/config/pi/settings.local.json"
-if [[ $HOST == omarchy && ! -f $PI_LOCAL ]]; then
-    printf '{\n  "theme": "omarchy-system"\n}\n' > "$PI_LOCAL"
-    ok "Created $PI_LOCAL (pi follows the Omarchy theme)"
+# ── pi settings ─────────────────────────────────────────────────────────────
+
+# ~/.pi/agent/settings.json is generated, not linked: pi writes local state into
+# it (--keep), which would dirty the repo. The gitignored settings.local.json is
+# merged on top. On Omarchy, pi follows the Omarchy theme: omarchy-theme-set-pi
+# writes "omarchy-system", so keep that value in the local file.
+pi_local="$BASEDIR/config/pi/settings.local.json"
+if [[ $HOST == omarchy && ! -f $pi_local ]]; then
+    printf '{\n  "theme": "omarchy-system"\n}\n' > "$pi_local"
 fi
-
-# ── pi (coding agent) settings ────────────────────────────────────────
-
-# ~/.pi/agent/settings.json is generated, not symlinked. Pi rewrites
-# `lastChangelogVersion` on every update, so symlinking would dirty the repo
-# on each changelog.
-#
-# Optional config/pi/settings.local.json (gitignored) is merged over the base
-# for one-off tweaks on a single box. In it, a null value DELETES that key from
-# the base, and keys starting with "//" are treated as comments and dropped.
-#
-# A small set of local-state keys is carried forward from any existing
-# generated file so re-running this after a pi update does not lose them or
-# churn the output. The repo base is the source of truth for everything else.
-#
-# The bar for adding a key here: pi writes it, it has no meaning on another
-# box, and losing it is harmless. Anything that reflects a choice you made
-# belongs in config/pi/settings.json instead.
-PI_SETTINGS_OUT="${HOME}/.pi/agent/settings.json"
-
-info "Generating $PI_SETTINGS_OUT"
-mkdir -p "${HOME}/.pi/agent"
-
-if [[ -L "$PI_SETTINGS_OUT" ]]; then
-    info "Removing legacy settings.json symlink"
-    rm "$PI_SETTINGS_OUT"
-fi
-
-"$PYTHON_BIN" - "$BASEDIR/config/pi/settings.json" \
-               "$BASEDIR/config/pi/settings.local.json" "$PI_SETTINGS_OUT" <<'PY'
-import json, os, sys, shutil
-
-base_path, local_path, out_path = sys.argv[1:4]
-
-# Keys pi mutates that are pure local state, not user intent. Carried forward
-# from the existing generated file so re-running ./install after a pi update
-# neither drops them nor needlessly rewrites the file.
-# deviceId: analytics identity, generated once per box.
-# extensionChangelogVersions: which package changelogs have been shown.
-LOCAL_STATE_KEYS = ("lastChangelogVersion", "trackingId", "deviceId",
-                    "extensionChangelogVersions")
-
-def load(p):
-    if not os.path.isfile(p):
-        return None
-    with open(p) as f:
-        return json.load(f)
-
-def merge(base, over):
-    for k, v in over.items():
-        if k.startswith("//"):
-            continue
-        if v is None:
-            base.pop(k, None)
-        elif isinstance(v, dict) and isinstance(base.get(k), dict):
-            merge(base[k], v)
-        else:
-            base[k] = v
-    return base
-
-result = load(base_path)
-if result is None:
-    sys.exit(f"missing base config: {base_path}")
-
-applied = []
-over = load(local_path)
-if over is not None:
-    merge(result, over)
-    applied.append(os.path.basename(local_path))
-
-# Preserve local-state keys from the existing generated file, if any.
-existing = load(out_path)
-if existing:
-    for k in LOCAL_STATE_KEYS:
-        if k in existing and k not in result:
-            result[k] = existing[k]
-
-rendered = json.dumps(result, indent=2) + "\n"
-
-if os.path.isfile(out_path):
-    with open(out_path) as f:
-        current = f.read()
-    if current != rendered:
-        shutil.copy2(out_path, out_path + ".bak")
-        print(f"[dotfiles] pi settings.json differed; previous saved to {out_path}.bak")
-
-with open(out_path, "w") as f:
-    f.write(rendered)
-
-print("[dotfiles] pi local overlay applied: " + (", ".join(applied) if applied else "none"))
-PY
+"$PYTHON_BIN" "$BASEDIR/lib/render-settings.py" "$HOME/.pi/agent/settings.json" \
+    "$BASEDIR/config/pi/settings.json" "$pi_local" \
+    --keep lastChangelogVersion,trackingId,deviceId,extensionChangelogVersions
 ok "pi settings generated"
 
-# ── Starship ────────────────────────────────────────────────────────────────
+# ── Tools ───────────────────────────────────────────────────────────────────
 
-# zshrc runs `eval "$(starship init zsh)"` with no guard, so linking zshrc
-# without starship present means an error on every prompt. Install it here.
-if command_exists starship; then
-    ok "starship already installed"
-elif [[ $HOST == mac ]]; then
-    info "Installing starship via brew..."
-    brew install starship
-    ok "starship installed"
-else
-    warn "starship not found. Install it with: sudo pacman -S starship"
-fi
-
-# ── Omarchy's CLI tools ─────────────────────────────────────────────────────
-
-# config/zsh/omarchy uses eza, zoxide, fzf and bat when they exist. Omarchy
-# ships them; on macOS install them with brew.
-OMARCHY_TOOLS=(eza zoxide fzf bat)
-MISSING_TOOLS=()
-for tool in "${OMARCHY_TOOLS[@]}"; do
-    command_exists "$tool" || MISSING_TOOLS+=("$tool")
+# zshrc runs starship unguarded; config/zsh/omarchy uses eza, zoxide, fzf and
+# bat when they exist. Omarchy ships all five; macOS gets them from brew.
+missing=()
+for tool in starship eza zoxide fzf bat; do
+    command_exists "$tool" || missing+=("$tool")
 done
-if [[ ${#MISSING_TOOLS[@]} -eq 0 ]]; then
-    ok "eza, zoxide, fzf and bat already installed"
+if [[ ${#missing[@]} -eq 0 ]]; then
+    ok "starship, eza, zoxide, fzf and bat already installed"
 elif [[ $HOST == mac ]]; then
-    info "Installing ${MISSING_TOOLS[*]} via brew..."
-    brew install "${MISSING_TOOLS[@]}" && ok "CLI tools installed" \
-        || warn "brew install ${MISSING_TOOLS[*]} failed"
+    info "Installing ${missing[*]} via brew..."
+    brew install "${missing[@]}" || warn "brew install ${missing[*]} failed"
 else
-    warn "Missing: ${MISSING_TOOLS[*]}. Install them with: sudo pacman -S ${MISSING_TOOLS[*]}"
+    warn "Missing: ${missing[*]}. Install them with: sudo pacman -S ${missing[*]}"
 fi
 
-# ── macOS desktop apps ──────────────────────────────────────────────────────
-
-# The Omarchy-style desktop on macOS: SketchyBar (the top bar with the AeroSpace
-# workspaces) and AltTab (Option+Tab cycles windows, as Alt+Tab on Omarchy).
-# AeroSpace itself is the window manager these configs drive.
+# macOS: SketchyBar shows the AeroSpace workspaces in the menu bar, AltTab
+# cycles windows on Option+Tab (Omarchy's Alt+Tab).
 if [[ $HOST == mac ]]; then
-    if ! command_exists sketchybar; then
-        info "Installing SketchyBar via brew..."
-        brew install FelixKratz/formulae/sketchybar && ok "SketchyBar installed" \
-            || warn "SketchyBar install failed"
-    fi
+    command_exists sketchybar || brew install FelixKratz/formulae/sketchybar \
+        || warn "SketchyBar install failed"
     if command_exists sketchybar; then
         brew services start sketchybar >/dev/null 2>&1 \
-            && ok "SketchyBar running (brew services)" \
             || warn "Could not start SketchyBar: brew services start sketchybar"
     fi
-    if [[ ! -d /Applications/AltTab.app ]]; then
-        info "Installing AltTab via brew..."
-        brew install --cask alt-tab && ok "AltTab installed" \
-            || warn "AltTab install failed"
-    fi
-    if [[ ! -d /Applications/AeroSpace.app ]]; then
-        warn "AeroSpace not found: brew install --cask nikitabobko/tap/aerospace"
-    fi
+    [[ -d /Applications/AltTab.app ]] || brew install --cask alt-tab \
+        || warn "AltTab install failed"
+    [[ -d /Applications/AeroSpace.app ]] \
+        || warn "AeroSpace not found: brew install --cask nikitabobko/tap/aerospace"
 fi
 
-# ── Zsh plugins ─────────────────────────────────────────────────────────────
+# ── zsh plugins ─────────────────────────────────────────────────────────────
 
-# zshrc's source-plugin() looks these up in ~/.local/share/zsh/plugins and
-# prints "zsh plugin not found: <name>" once per plugin per shell start when
-# they are absent. Keep this list in sync with the source-plugin calls in
-# config/zsh/zshrc.
-ZSH_PLUGINS=(
-    "zsh-autosuggestions|https://github.com/zsh-users/zsh-autosuggestions"
-    "zsh-history-substring-search|https://github.com/zsh-users/zsh-history-substring-search"
-    "zsh-syntax-highlighting|https://github.com/zsh-users/zsh-syntax-highlighting"
-    "zsh-completions|https://github.com/zsh-users/zsh-completions"
-)
-
-info "Installing zsh plugins..."
-mkdir -p "$ZSH_PLUGINS_DIR"
-for entry in "${ZSH_PLUGINS[@]}"; do
-    plugin_name="${entry%%|*}"
-    plugin_url="${entry##*|}"
-    plugin_dest="$ZSH_PLUGINS_DIR/$plugin_name"
-
-    if [[ -d "$plugin_dest/.git" ]]; then
-        git -C "$plugin_dest" pull --ff-only --quiet \
-            || warn "Could not update $plugin_name (keeping existing checkout)"
+# zshrc's source-plugin() reads these from ~/.local/share/zsh/plugins.
+# zsh-completions only adds completion definitions; zshrc puts it on fpath.
+zsh_plugins_dir="${HOME}/.local/share/zsh/plugins"
+mkdir -p "$zsh_plugins_dir"
+for plugin in zsh-autosuggestions zsh-history-substring-search \
+              zsh-syntax-highlighting zsh-completions; do
+    dest="$zsh_plugins_dir/$plugin"
+    if [[ -d "$dest/.git" ]]; then
+        git -C "$dest" pull --ff-only --quiet || warn "Could not update $plugin"
     else
-        rm -rf "$plugin_dest"
-        git clone --depth=1 --quiet "$plugin_url" "$plugin_dest" \
-            || warn "Could not clone $plugin_name"
+        rm -rf "$dest"
+        git clone --depth=1 --quiet "https://github.com/zsh-users/$plugin" "$dest" \
+            || warn "Could not clone $plugin"
     fi
 done
 ok "zsh plugins ready"
 
 # ── Mojo treesitter parser ──────────────────────────────────────────────────
 
-# nvim-treesitter ships no Mojo grammar and rejects one registered at runtime
-# ("skipping unsupported language: mojo"), so there is no :TSInstall route for
-# it. Build it straight into the site parser dir instead, where Neovim finds it
-# by name with no plugin involvement. Without it Mojo files still highlight,
-# but only from config/nvim/after/syntax/mojo.vim -- keywords, no identifiers.
-#
-# Keep MOJO_TS_REV in step with config/nvim/queries/mojo/highlights.scm, which
-# is vendored from the same tag: queries reference grammar node names.
-MOJO_TS_REPO="https://github.com/dmitry-salin/tree-sitter-mojo"
+# nvim-treesitter has no Mojo grammar and rejects one registered at runtime, so
+# build it into the site parser folder, where Neovim finds it by name. Without
+# it Mojo files highlight from after/syntax/mojo.vim only. Keep MOJO_TS_REV in
+# step with queries/mojo/highlights.scm, which comes from the same tag.
 MOJO_TS_REV="v1.0.5"
-MOJO_TS_SRC="${HOME}/.cache/dotfiles/tree-sitter-mojo"
-MOJO_PARSER_DIR="${HOME}/.local/share/nvim/site/parser"
-MOJO_STAMP="${MOJO_PARSER_DIR}/.mojo.rev"
+mojo_src="${HOME}/.cache/dotfiles/tree-sitter-mojo"
+parser_dir="${HOME}/.local/share/nvim/site/parser"
 
-install_mojo_parser() {
-    if ! command_exists cc; then
-        warn "cc not found - skipping Mojo treesitter parser"
-        return
-    fi
-    if [[ -f "$MOJO_PARSER_DIR/mojo.so" \
-          && "$(cat "$MOJO_STAMP" 2>/dev/null)" == "$MOJO_TS_REV" ]]; then
+build_mojo_parser() {
+    command_exists cc || { warn "cc not found: no Mojo treesitter parser"; return; }
+    if [[ -f "$parser_dir/mojo.so" && "$(cat "$parser_dir/.mojo.rev" 2>/dev/null)" == "$MOJO_TS_REV" ]]; then
         ok "Mojo treesitter parser already built ($MOJO_TS_REV)"
         return
     fi
-
-    info "Building Mojo treesitter parser ($MOJO_TS_REV)..."
-    mkdir -p "$(dirname "$MOJO_TS_SRC")" "$MOJO_PARSER_DIR"
-
-    if [[ -d "$MOJO_TS_SRC/.git" ]]; then
-        git -C "$MOJO_TS_SRC" fetch --quiet --depth 1 origin "$MOJO_TS_REV" \
-            && git -C "$MOJO_TS_SRC" checkout --quiet FETCH_HEAD \
-            || { warn "Could not update tree-sitter-mojo checkout"; return; }
+    info "Building the Mojo treesitter parser ($MOJO_TS_REV)..."
+    mkdir -p "$(dirname "$mojo_src")" "$parser_dir"
+    if [[ -d "$mojo_src/.git" ]]; then
+        git -C "$mojo_src" fetch --quiet --depth 1 origin "$MOJO_TS_REV" \
+            && git -C "$mojo_src" checkout --quiet FETCH_HEAD \
+            || { warn "Could not update tree-sitter-mojo"; return; }
     else
-        rm -rf "$MOJO_TS_SRC"
+        rm -rf "$mojo_src"
         git clone --quiet --depth 1 --branch "$MOJO_TS_REV" \
-            "$MOJO_TS_REPO" "$MOJO_TS_SRC" \
+            https://github.com/dmitry-salin/tree-sitter-mojo "$mojo_src" \
             || { warn "Could not clone tree-sitter-mojo"; return; }
     fi
-
-    # scanner.c is plain C in this grammar, so no -lstdc++ is needed.
-    if cc -o "$MOJO_PARSER_DIR/mojo.so" -I"$MOJO_TS_SRC/src" \
-           "$MOJO_TS_SRC/src/parser.c" "$MOJO_TS_SRC/src/scanner.c" \
-           -shared -Os -fPIC; then
-        echo "$MOJO_TS_REV" > "$MOJO_STAMP"
+    if cc -o "$parser_dir/mojo.so" -I"$mojo_src/src" -shared -Os -fPIC \
+          "$mojo_src/src/parser.c" "$mojo_src/src/scanner.c"; then
+        echo "$MOJO_TS_REV" > "$parser_dir/.mojo.rev"
         ok "Mojo treesitter parser built"
     else
-        warn "Mojo parser build failed - nvim falls back to syntax rules"
+        warn "Mojo parser build failed: nvim falls back to the syntax rules"
     fi
 }
+build_mojo_parser
 
-install_mojo_parser
+# ── OS packages ─────────────────────────────────────────────────────────────
 
-# ── OS package check ────────────────────────────────────────────────────────
-
-# These need a package manager and sudo, so they are out of scope here. Report
-# them instead of leaving the user to discover each one via a broken shell.
-MISSING_PKGS=()
-for cmd in zsh tmux nvim git curl; do
-    command_exists "$cmd" || MISSING_PKGS+=("$cmd")
+# Installing these needs sudo, so only report them. LazyVim needs cc and unzip
+# for treesitter parsers and Mason.
+missing=()
+for cmd in zsh tmux nvim git curl cc unzip; do
+    command_exists "$cmd" || missing+=("$cmd")
 done
-
-# LazyVim compiles treesitter parsers and unzips Mason-installed LSP servers.
-for cmd in cc unzip; do
-    command_exists "$cmd" || MISSING_PKGS+=("$cmd")
-done
-
-if [[ ${#MISSING_PKGS[@]} -gt 0 ]]; then
-    warn "Missing OS packages: ${MISSING_PKGS[*]}"
+if [[ ${#missing[@]} -gt 0 ]]; then
     if [[ $HOST == mac ]]; then
-        warn "Install them with brew. cc comes from: xcode-select --install"
+        warn "Missing: ${missing[*]}. Use brew (cc: xcode-select --install)."
     else
-        warn "Install them with: sudo pacman -S <name> (cc comes from base-devel)"
+        warn "Missing: ${missing[*]}. Use sudo pacman -S (cc: base-devel)."
     fi
 fi
 
-ok "Done."
-echo ""
-echo "  Open a new shell to pick up the changes."
-echo "  For a running tmux: prefix q reloads the config."
+ok "Done. Open a new shell; in tmux, prefix q reloads its config."

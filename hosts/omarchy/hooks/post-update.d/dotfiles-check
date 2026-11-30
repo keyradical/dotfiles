@@ -1,11 +1,7 @@
 #!/bin/bash
-# Omarchy post-update hook, linked by the dotfiles install into
-# ~/.config/omarchy/hooks/post-update.d/. Omarchy runs it after each update.
-#
-# An Omarchy migration can treat a linked config three ways: skip it (it prints
-# "Preserving symlink-managed ..."), edit it through the link (the change shows
-# in the dotfiles repo as a git diff), or replace the link with a plain file
-# (the dotfiles stop applying). Report the last two so they can be reviewed.
+# Omarchy runs this after each update. A migration can edit a linked config
+# through its link (a git diff in the dotfiles) or replace the link with a plain
+# file (the dotfiles stop applying). Report both, so they can be reviewed.
 
 # Keep in step with the link: sections of install.conf.yaml.
 LINKS=(

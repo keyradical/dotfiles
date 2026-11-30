@@ -1,9 +1,6 @@
-# AeroSpace with Omarchy's keys. SUPER is Cmd: on a PC keyboard connected to
-# this Mac that is the Windows key, the same key as SUPER on the Omarchy laptop.
-# The keys follow Omarchy v4.5.0 (default/hypr/bindings/tiling.lua and
-# applications.lua). They take these Cmd keys from every app.
-#
-# Reference: https://nikitabobko.github.io/AeroSpace/guide
+# AeroSpace with Omarchy v4.5.0's keys (default/hypr/bindings/). SUPER is Cmd,
+# the Windows key on a PC keyboard, as on the laptop. These Cmd keys are taken
+# from every app. https://nikitabobko.github.io/AeroSpace/guide
 
 config-version = 2
 

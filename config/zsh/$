@@ -1,7 +1,0 @@
-#!/usr/bin/env zsh
-# Ask before running a command: `$ rm -rf build`.
-if read -q "?Are you sure? [y/N]: "; then
-  echo
-  exec "$@"
-fi
-echo

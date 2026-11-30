@@ -36,12 +36,6 @@ source-plugin zsh-syntax-highlighting
 (( ${+ZSH_HIGHLIGHT_STYLES} )) || typeset -A ZSH_HIGHLIGHT_STYLES
 ZSH_HIGHLIGHT_STYLES[precommand]=fg=green
 
-# Build system helper commands
-# source-plugin build
-
-# Project sandboxing commands
-# source-plugin sandbox
-
 # Various shell utilities
 source-plugin utilities
 
@@ -54,9 +48,6 @@ source-plugin session
 # Layout tmux window commands
 [ "$TMUX" != "" ] && source-plugin layout
 
-# Note taking commands
-# source-plugin notes
-
 # Remove duplicates from history
 setopt histignoredups
 
@@ -68,9 +59,6 @@ setopt nonomatch
 
 # Enable comments in the prompt
 setopt interactive_comments
-
-# Disable '<Ctrl>D' to logout
-# setopt ignore_eof
 
 # Disable sound
 setopt nobeep
@@ -104,14 +92,9 @@ if command -v pip &> /dev/null; then
   compctl -K _pip_completion pip
 fi
 
-# Enable prompt themes
-# autoload -Uz promptinit
-# promptinit
-# prompt fresh
-
 # Enable vi mode line editor keymap
 bindkey -v
-#
+
 # Enable backspace after returning to viins from vicmd mode
 bindkey '^?' backward-delete-char
 
@@ -125,11 +108,9 @@ bindkey -M vicmd '^F' edit-command-line
 bindkey -M vicmd 'u' undo
 bindkey -M vicmd 'U' redo
 
-# Enable toggle comment at start of line al la vim-commentary
+# Toggle a comment at the start of the line, as vim-commentary
 bindkey -M vicmd 'gcc' vi-pound-insert
 
-# TODO: vi-pipe???
-#
 # Enable substring history search with 'j' and 'k'
 bindkey -M vicmd 'k' history-substring-search-up
 bindkey -M vicmd 'j' history-substring-search-down
@@ -138,50 +119,29 @@ bindkey -M vicmd 'j' history-substring-search-down
 bindkey '^O' forward-word
 bindkey '^P' autosuggest-accept
 
-# Replace '<Esc>h' with 'K' to view help
-# bindkey -r '^[h'
-# bindkey -M vicmd 'K' run-help
-
-# Enable '<Shift><Tab>' reverse order completions
-# bindkey '^[[Z' reverse-menu-complete
-
 # Use editor to edit command line with '<Ctrl>V'
 autoload -U edit-command-line
 zle -N edit-command-line
 bindkey -M vicmd '^V' edit-command-line
 
-# Enable changing cursor shape based on vi mode
-if [ "$ITERM_PROFILE" != "" ] && [ "$TMUX" = "" ]; then
-  # iTerm2 cursor shape escape sequences outside tmux
-  cursor_block="\e]50;CursorShape=0\C-G"
-  cursor_line="\e]50;CursorShape=1\C-G"
-else
-  # iTerm2 inside tmux or VTE compatible cursor shape escape sequences.
-  cursor_block="\e[2 q"
-  cursor_line="\e[6 q"
-fi
+# Cursor shape follows the vi mode: a block in normal mode, a line in insert mode.
+cursor_block="\e[2 q"
+cursor_line="\e[6 q"
+function zle-keymap-select zle-line-init {
+  case $KEYMAP in
+    vicmd)      print -n -- "$cursor_block" ;;
+    viins|main) print -n -- "$cursor_line" ;;
+  esac
+  zle reset-prompt
+  zle -R
+}
+# Back to a block when the command runs.
+function zle-line-finish { print -n -- "$cursor_block" }
+zle -N zle-keymap-select
+zle -N zle-line-init
+zle -N zle-line-finish
 
-if [[ ! -z "$cursor_block" && ! -z "$cursor_line" ]]; then
-  # Change cursor shape when vi mode changes
-  function zle-keymap-select zle-line-init {
-    case $KEYMAP in
-      vicmd)      print -n -- "$cursor_block" ;;
-      viins|main) print -n -- "$cursor_line" ;;
-    esac
-    zle reset-prompt
-    zle -R
-  }
-
-  # Change cursor shape when line editing is finished
-  function zle-line-finish { print -n -- "$cursor_block" }
-
-  # Register cursor shape hooks
-  zle -N zle-keymap-select
-  zle -N zle-line-init
-  zle -N zle-line-finish
-fi
-
-# Frequntly used directories
+# Frequently used directories (~Development, ~config, ...)
 function frequent-directory() {
   if [ -d "$2" ]; then
     # Replace - with _ in environment variable name.
@@ -195,7 +155,6 @@ frequent-directory Desktop "$HOME/Desktop"
 frequent-directory Documents "$HOME/Documents"
 frequent-directory Downloads "$HOME/Downloads"
 frequent-directory Development "$HOME/Development"
-# frequent-directory Sandbox "$HOME/Sandbox"
 frequent-directory cache "$HOME/.cache"
 frequent-directory config "$HOME/.config"
 frequent-directory local "$HOME/.local"
@@ -229,7 +188,6 @@ for name in ${(k)aliases}; do
     fi
   done
 done
-
 
 # pixi (per-user package manager)
 [ -d "$HOME/.pixi/bin" ] && export PATH="$HOME/.pixi/bin:$PATH"
