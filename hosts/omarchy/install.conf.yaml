@@ -11,5 +11,8 @@
       force: false
 
 - link:
+    # Caps Lock as Ctrl, Compose on Right Ctrl.
+    ~/.config/hypr/input.lua: hosts/omarchy/config/hypr/input.lua
+
     # Report links that an Omarchy update replaced or edited.
     ~/.config/omarchy/hooks/post-update.d/dotfiles-check: hosts/omarchy/hooks/post-update.d/dotfiles-check
