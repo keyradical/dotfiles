@@ -7,7 +7,7 @@
 
 config-version = 2
 
-# SketchyBar shows the workspaces in the top bar (hosts/mac/config/sketchybar).
+# SketchyBar shows the workspace numbers in the menu bar (hosts/mac/config/sketchybar).
 # brew services starts it at login; AeroSpace only sends it workspace changes.
 after-startup-command = []
 exec-on-workspace-change = ['/bin/bash', '-c',
@@ -35,9 +35,7 @@ persistent-workspaces = ['1', '2', '3', '4', '5']
     inner.vertical =   0
     outer.left =       0
     outer.bottom =     0
-    # Room for SketchyBar (38 high). The MacBook screen already keeps a 38-point
-    # strip for the notch, even with the menu bar hidden, so it needs no gap.
-    outer.top =        [{ monitor.'built-in' = 0 }, 38]
+    outer.top =        0    # the macOS menu bar stays; SketchyBar draws inside it
     outer.right =      0
 
 [mode.main.binding]

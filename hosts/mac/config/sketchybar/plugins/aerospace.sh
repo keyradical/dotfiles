@@ -11,5 +11,5 @@ elif (( sid > 5 && count == 0 )); then
 elif (( count == 0 )); then
   sketchybar --set "$NAME" drawing=on background.drawing=off label.color=0xff565f89
 else
-  sketchybar --set "$NAME" drawing=on background.drawing=off label.color=0xffa9b1d6
+  sketchybar --set "$NAME" drawing=on background.drawing=off label.color=0xffc0caf5
 fi

@@ -1,51 +1,37 @@
 #!/usr/bin/env bash
-# SketchyBar laid out like Omarchy's bar: the AeroSpace workspaces on the left
-# (1-5 always, 6-9 only when they have windows, empty ones dimmed, the focused
-# one highlighted; click to switch), the clock at the centre (right of the notch
-# on a MacBook), volume and battery on the right. Tokyo Night colours, as Omarchy's default theme.
+# SketchyBar draws only the AeroSpace workspace numbers, inside the normal
+# macOS menu bar, just left of the MacBook notch (at the centre on a screen
+# without one). The bar itself is transparent, so the macOS menu bar keeps its
+# clock, battery and status icons.
 #
-# Hide the macOS menu bar so this bar replaces it (hosts/mac/macos.sh does it).
-# AeroSpace sends aerospace_workspace_change (see aerospace.toml).
+# 1-5 always, 6-9 only when they have windows, empty ones dimmed, the focused
+# one highlighted. Click a number to switch. AeroSpace sends
+# aerospace_workspace_change (see aerospace.toml).
 
 PLUGIN_DIR="$CONFIG_DIR/plugins"
-BG=0xff1a1b26
-FG=0xffa9b1d6
 
-# 38 high: the height of the MacBook notch strip, so the bar fills it exactly.
-sketchybar --bar position=top height=38 color=$BG shadow=off sticky=on topmost=window
+# 38 high: the menu bar on a MacBook with a notch. topmost=on draws above it.
+sketchybar --bar position=top height=38 color=0x00000000 border_width=0 \
+  shadow=off blur_radius=0 sticky=on topmost=on padding_left=0 padding_right=0
 
 sketchybar --default \
-  icon.font="JetBrainsMono Nerd Font:Bold:13.0" \
-  label.font="JetBrainsMono Nerd Font:Bold:13.0" \
-  icon.color=$FG label.color=$FG \
-  padding_left=3 padding_right=3 \
-  icon.padding_left=4 icon.padding_right=4 \
+  label.font="JetBrainsMono Nerd Font:Bold:12.0" \
+  label.color=0xffc0caf5 icon.drawing=off \
+  padding_left=1 padding_right=1 \
   label.padding_left=6 label.padding_right=6
 
 sketchybar --add event aerospace_workspace_change
 
+# "q" is just left of the notch, or the centre on a screen without one.
 for sid in 1 2 3 4 5 6 7 8 9; do
-  sketchybar --add item "space.$sid" left \
+  sketchybar --add item "space.$sid" q \
     --subscribe "space.$sid" aerospace_workspace_change front_app_switched space_windows_change \
     --set "space.$sid" \
-      label="$sid" icon.drawing=off \
-      background.color=0xff7aa2f7 background.corner_radius=4 background.height=22 \
+      label="$sid" \
+      background.color=0xff7aa2f7 background.corner_radius=5 background.height=20 \
       background.drawing=off \
       click_script="aerospace workspace $sid" \
       script="$PLUGIN_DIR/aerospace.sh $sid"
 done
-
-# "e" is just right of the notch on a MacBook screen, and the centre on a
-# screen without one. "center" would sit behind the notch.
-sketchybar --add item clock e \
-  --set clock update_freq=10 script="$PLUGIN_DIR/clock.sh"
-
-sketchybar --add item battery right \
-  --set battery update_freq=120 script="$PLUGIN_DIR/battery.sh" \
-  --subscribe battery system_woke power_source_change
-
-sketchybar --add item volume right \
-  --set volume script="$PLUGIN_DIR/volume.sh" \
-  --subscribe volume volume_change
 
 sketchybar --update
