@@ -413,6 +413,32 @@ else
     warn "Missing: ${MISSING_TOOLS[*]}. Install them with: sudo pacman -S ${MISSING_TOOLS[*]}"
 fi
 
+# ── macOS desktop apps ──────────────────────────────────────────────────────
+
+# The Omarchy-style desktop on macOS: SketchyBar (the top bar with the AeroSpace
+# workspaces) and AltTab (Option+Tab cycles windows, as Alt+Tab on Omarchy).
+# AeroSpace itself is the window manager these configs drive.
+if [[ $HOST == mac ]]; then
+    if ! command_exists sketchybar; then
+        info "Installing SketchyBar via brew..."
+        brew install FelixKratz/formulae/sketchybar && ok "SketchyBar installed" \
+            || warn "SketchyBar install failed"
+    fi
+    if command_exists sketchybar; then
+        brew services start sketchybar >/dev/null 2>&1 \
+            && ok "SketchyBar running (brew services)" \
+            || warn "Could not start SketchyBar: brew services start sketchybar"
+    fi
+    if [[ ! -d /Applications/AltTab.app ]]; then
+        info "Installing AltTab via brew..."
+        brew install --cask alt-tab && ok "AltTab installed" \
+            || warn "AltTab install failed"
+    fi
+    if [[ ! -d /Applications/AeroSpace.app ]]; then
+        warn "AeroSpace not found: brew install --cask nikitabobko/tap/aerospace"
+    fi
+fi
+
 # ── Zsh plugins ─────────────────────────────────────────────────────────────
 
 # zshrc's source-plugin() looks these up in ~/.local/share/zsh/plugins and

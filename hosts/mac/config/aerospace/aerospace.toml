@@ -1,208 +1,130 @@
-# Place a copy of this config to ~/.aerospace.toml
-# After that, you can edit ~/.aerospace.toml to your liking
+# AeroSpace with Omarchy's keys. SUPER is Cmd: on a PC keyboard connected to
+# this Mac that is the Windows key, the same key as SUPER on the Omarchy laptop.
+# The keys follow Omarchy v4.5.0 (default/hypr/bindings/tiling.lua and
+# applications.lua). They take these Cmd keys from every app.
+#
+# Reference: https://nikitabobko.github.io/AeroSpace/guide
 
-# Config version for compatibility and deprecations
-# Fallback value (if you omit the key): config-version = 1
 config-version = 2
 
-# You can use it to add commands that run after AeroSpace startup.
-# Available commands : https://nikitabobko.github.io/AeroSpace/commands
+# SketchyBar shows the workspaces in the top bar (hosts/mac/config/sketchybar).
+# brew services starts it at login; AeroSpace only sends it workspace changes.
 after-startup-command = []
+exec-on-workspace-change = ['/bin/bash', '-c',
+    'sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE']
 
-# Start AeroSpace at login
 start-at-login = true
 
-# Normalizations. See: https://nikitabobko.github.io/AeroSpace/guide#normalization
 enable-normalization-flatten-containers = true
 enable-normalization-opposite-orientation-for-nested-containers = true
 
-# See: https://nikitabobko.github.io/AeroSpace/guide#layouts
-# The 'accordion-padding' specifies the size of accordion padding
-# You can set 0 to disable the padding feature
 accordion-padding = 30
-
-# Possible values: tiles|accordion
 default-root-container-layout = 'tiles'
-
-# Possible values: horizontal|vertical|auto
-# 'auto' means: wide monitor (anything wider than high) gets horizontal orientation,
-#               tall monitor (anything higher than wide) gets vertical orientation
 default-root-container-orientation = 'auto'
 
-# Mouse follows focus when focused monitor changes
-# Drop it from your config, if you don't like this behavior
-# See https://nikitabobko.github.io/AeroSpace/guide#on-focus-changed-callbacks
-# See https://nikitabobko.github.io/AeroSpace/commands#move-mouse
-# Fallback value (if you omit the key): on-focused-monitor-changed = []
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
-
-# You can effectively turn off macOS "Hide application" (cmd-h) feature by toggling this flag
-# Useful if you don't use this macOS feature, but accidentally hit cmd-h or cmd-alt-h key
-# Also see: https://nikitabobko.github.io/AeroSpace/goodies#disable-hide-app
 automatically-unhide-macos-hidden-apps = false
 
-# List of workspaces that should stay alive even when they contain no windows,
-# even when they are invisible.
-# This config version is only available since 'config-version = 2'
-# Fallback value (if you omit the key): persistent-workspaces = []
-persistent-workspaces = []
+persistent-workspaces = ['1', '2', '3', '4', '5']
 
-# A callback that runs every time binding mode changes
-# See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
-# See: https://nikitabobko.github.io/AeroSpace/commands#mode
-on-mode-changed = []
-
-# Possible values: (qwerty|dvorak|colemak)
-# See https://nikitabobko.github.io/AeroSpace/guide#key-mapping
 [key-mapping]
     preset = 'qwerty'
 
-# Gaps between windows (inner-*) and between monitor edges (outer-*).
-# Possible values:
-# - Constant:     gaps.outer.top = 8
-# - Per monitor:  gaps.outer.top = [{ monitor.main = 16 }, { monitor."some-pattern" = 32 }, 24]
-#                 In this example, 24 is a default value when there is no match.
-#                 Monitor pattern is the same as for 'workspace-to-monitor-force-assignment'.
-#                 See:
-#                 https://nikitabobko.github.io/AeroSpace/guide#assign-workspaces-to-monitors
 [gaps]
     inner.horizontal = 0
     inner.vertical =   0
     outer.left =       0
     outer.bottom =     0
-    outer.top =        0
+    outer.top =        32   # room for SketchyBar; hide the macOS menu bar
     outer.right =      0
 
-# 'main' binding mode declaration
-# See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
-# 'main' binding mode must be always presented
-# Fallback value (if you omit the key): mode.main.binding = {}
 [mode.main.binding]
+    # ---- Apps (Omarchy SUPER+Return, SUPER+Shift+letter) ----
+    cmd-enter = 'exec-and-forget open -na kitty'
+    cmd-shift-enter = 'exec-and-forget open -a "Brave Browser"'
+    cmd-shift-b = 'exec-and-forget open -a "Brave Browser"'
+    cmd-shift-f = 'exec-and-forget open -a Finder'
+    cmd-shift-o = 'exec-and-forget open -a Obsidian'
+    cmd-shift-slash = 'exec-and-forget open -a 1Password'
+    # Mac-only app letters: S Slack, L Linear, N Notion, M Zoom ("meeting"),
+    # A Claude (Omarchy's A is its AI chat).
+    cmd-shift-a = 'exec-and-forget open -a Claude'
+    cmd-shift-s = 'exec-and-forget open -a Slack'
+    cmd-shift-l = 'exec-and-forget open -a Linear'
+    cmd-shift-n = 'exec-and-forget open -a Notion'
+    cmd-shift-m = 'exec-and-forget open -a zoom.us'
 
-    # All possible keys:
-    # - Letters.        a, b, c, ..., z
-    # - Numbers.        0, 1, 2, ..., 9
-    # - Keypad numbers. keypad0, keypad1, keypad2, ..., keypad9
-    # - F-keys.         f1, f2, ..., f20
-    # - Special keys.   minus, equal, period, comma, slash, backslash, quote, semicolon,
-    #                   backtick, leftSquareBracket, rightSquareBracket, space, enter, esc,
-    #                   backspace, tab, pageUp, pageDown, home, end, forwardDelete,
-    #                   sectionSign (ISO keyboards only, european keyboards only)
-    # - Keypad special. keypadClear, keypadDecimalMark, keypadDivide, keypadEnter, keypadEqual,
-    #                   keypadMinus, keypadMultiply, keypadPlus
-    # - Arrows.         left, down, up, right
+    # ---- Windows ----
+    cmd-w = 'close'
+    cmd-t = 'layout floating tiling'
+    cmd-f = 'fullscreen'
+    cmd-j = 'layout tiles horizontal vertical'   # Omarchy: toggle split
+    cmd-l = 'layout tiles accordion'             # Omarchy: cycle layout
 
-    # All possible modifiers: cmd, alt, ctrl, shift
+    cmd-left =  'focus --boundaries all-monitors-outer-frame left'
+    cmd-down =  'focus --boundaries all-monitors-outer-frame down'
+    cmd-up =    'focus --boundaries all-monitors-outer-frame up'
+    cmd-right = 'focus --boundaries all-monitors-outer-frame right'
 
-    # All possible commands: https://nikitabobko.github.io/AeroSpace/commands
+    cmd-shift-left =  'swap left'
+    cmd-shift-down =  'swap down'
+    cmd-shift-up =    'swap up'
+    cmd-shift-right = 'swap right'
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#exec-and-forget
-    # You can uncomment the following lines to open up terminal with alt + enter shortcut
-    # (like in i3)
-    # alt-enter = '''exec-and-forget osascript -e '
-    # tell application "Terminal"
-    #     do script
-    #     activate
-    # end tell'
-    # '''
+    # Resize: width with Cmd, height with Cmd+Shift (as Omarchy).
+    cmd-minus = 'resize smart -50'
+    cmd-equal = 'resize smart +50'
+    cmd-shift-minus = 'resize smart-opposite -50'
+    cmd-shift-equal = 'resize smart-opposite +50'
 
-    # App launchers (ported from Hammerspoon)
-    ctrl-cmd-enter = 'exec-and-forget open -a "kitty"'
-    ctrl-cmd-s = 'exec-and-forget open -a "Slack"'
-    ctrl-cmd-b = 'exec-and-forget open -a "Brave Browser"'
-    ctrl-cmd-l = 'exec-and-forget open -a "Linear"'
-    ctrl-cmd-o = 'exec-and-forget open -a "Obsidian"'
-    ctrl-cmd-z = 'exec-and-forget open -a "zoom.us"'
-    ctrl-cmd-n = 'exec-and-forget open -a "Notion"'
-    ctrl-cmd-comma = 'exec-and-forget open -a "Settings"'
-    ctrl-cmd-a = 'exec-and-forget open -a "Claude"'
+    # ---- Workspaces ----
+    cmd-1 = 'workspace 1'
+    cmd-2 = 'workspace 2'
+    cmd-3 = 'workspace 3'
+    cmd-4 = 'workspace 4'
+    cmd-5 = 'workspace 5'
+    cmd-6 = 'workspace 6'
+    cmd-7 = 'workspace 7'
+    cmd-8 = 'workspace 8'
+    cmd-9 = 'workspace 9'
 
-    # Toggle floating/tiling for focused window
-    ctrl-alt-shift-space = 'layout floating tiling'
+    # Move the window to workspace N and follow it.
+    cmd-shift-1 = 'move-node-to-workspace --focus-follows-window 1'
+    cmd-shift-2 = 'move-node-to-workspace --focus-follows-window 2'
+    cmd-shift-3 = 'move-node-to-workspace --focus-follows-window 3'
+    cmd-shift-4 = 'move-node-to-workspace --focus-follows-window 4'
+    cmd-shift-5 = 'move-node-to-workspace --focus-follows-window 5'
+    cmd-shift-6 = 'move-node-to-workspace --focus-follows-window 6'
+    cmd-shift-7 = 'move-node-to-workspace --focus-follows-window 7'
+    cmd-shift-8 = 'move-node-to-workspace --focus-follows-window 8'
+    cmd-shift-9 = 'move-node-to-workspace --focus-follows-window 9'
 
-    # Unfloat all floating windows across all workspaces
-    ctrl-alt-shift-t = '''exec-and-forget aerospace list-windows --all --format '%{window-id} %{window-parent-container-layout}' \
-        | grep floating \
-        | awk '{print $1}' \
-        | xargs -I {} aerospace layout --window-id {} tiling'''
+    cmd-tab = 'workspace --wrap-around next'
+    cmd-shift-tab = 'workspace --wrap-around prev'
+    cmd-ctrl-tab = 'workspace-back-and-forth'
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#layout
-    ctrl-alt-slash = 'layout tiles horizontal vertical'
-    ctrl-alt-semicolon = 'layout accordion horizontal vertical'
+    # Move the window to an empty workspace on this monitor (or a new one).
+    cmd-alt-n = 'exec-and-forget ~/.config/aerospace/bin/move-to-fresh-workspace.sh'
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#focus
-    ctrl-alt-h = 'focus --boundaries all-monitors-outer-frame left'
-    ctrl-alt-j = 'focus --boundaries all-monitors-outer-frame down'
-    ctrl-alt-k = 'focus --boundaries all-monitors-outer-frame up'
-    ctrl-alt-l = 'focus --boundaries all-monitors-outer-frame right'
+    # ---- Monitors ----
+    cmd-ctrl-shift-left =  'move-node-to-monitor --focus-follows-window left'
+    cmd-ctrl-shift-down =  'move-node-to-monitor --focus-follows-window down'
+    cmd-ctrl-shift-up =    'move-node-to-monitor --focus-follows-window up'
+    cmd-ctrl-shift-right = 'move-node-to-monitor --focus-follows-window right'
+    cmd-alt-shift-left =  'move-workspace-to-monitor left'
+    cmd-alt-shift-down =  'move-workspace-to-monitor down'
+    cmd-alt-shift-up =    'move-workspace-to-monitor up'
+    cmd-alt-shift-right = 'move-workspace-to-monitor right'
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#move
-    ctrl-alt-shift-h = 'move left'
-    ctrl-alt-shift-j = 'move down'
-    ctrl-alt-shift-k = 'move up'
-    ctrl-alt-shift-l = 'move right'
-
-    # See: https://nikitabobko.github.io/AeroSpace/commands#resize
-    ctrl-alt-minus = 'resize smart -50'
-    ctrl-alt-equal = 'resize smart +50'
-
-    # Focus monitor
-    ctrl-alt-leftSquareBracket = 'focus-monitor left'
-    ctrl-alt-rightSquareBracket = 'focus-monitor right'
-
-    # Move window to monitor (focus follows, so repeated presses keep moving the window)
-    ctrl-alt-shift-leftSquareBracket = ['move-node-to-monitor left', 'focus-monitor left']
-    ctrl-alt-shift-rightSquareBracket = ['move-node-to-monitor right', 'focus-monitor right']
-
-    # Cycle through workspaces
-    ctrl-alt-period = 'workspace --wrap-around next'
-    ctrl-alt-comma = 'workspace --wrap-around prev'
-
-    # See: https://nikitabobko.github.io/AeroSpace/commands#workspace
-    ctrl-alt-1 = 'workspace 1'
-    ctrl-alt-2 = 'workspace 2'
-    ctrl-alt-3 = 'workspace 3'
-    ctrl-alt-4 = 'workspace 4'
-    ctrl-alt-5 = 'workspace 5'
-    ctrl-alt-6 = 'workspace 6'
-    ctrl-alt-7 = 'workspace 7'
-    ctrl-alt-8 = 'workspace 8'
-    ctrl-alt-9 = 'workspace 9'
-
-    # See: https://nikitabobko.github.io/AeroSpace/commands#move-node-to-workspace
-    ctrl-alt-shift-1 = 'move-node-to-workspace 1'
-    ctrl-alt-shift-2 = 'move-node-to-workspace 2'
-    ctrl-alt-shift-3 = 'move-node-to-workspace 3'
-    ctrl-alt-shift-4 = 'move-node-to-workspace 4'
-    ctrl-alt-shift-5 = 'move-node-to-workspace 5'
-    ctrl-alt-shift-6 = 'move-node-to-workspace 6'
-    ctrl-alt-shift-7 = 'move-node-to-workspace 7'
-    ctrl-alt-shift-8 = 'move-node-to-workspace 8'
-    ctrl-alt-shift-9 = 'move-node-to-workspace 9'
-
-    # Move focused window to an existing empty workspace on the same monitor,
-    # or create a new workspace there if none is empty
-    ctrl-alt-shift-n = 'exec-and-forget ~/.config/aerospace/bin/move-to-fresh-workspace.sh'
-
-    # See: https://nikitabobko.github.io/AeroSpace/commands#workspace-back-and-forth
-    ctrl-alt-tab = 'workspace-back-and-forth'
-    # See: https://nikitabobko.github.io/AeroSpace/commands#move-workspace-to-monitor
-    ctrl-alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
-
-    # See: https://nikitabobko.github.io/AeroSpace/commands#mode
+    # ---- Service mode ----
     ctrl-alt-shift-esc = 'mode service'
 
-# 'service' binding mode declaration.
-# See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
 [mode.service.binding]
     esc = ['reload-config', 'mode main']
-    r = ['flatten-workspace-tree', 'mode main'] # reset layout
-    f = ['layout floating tiling', 'mode main'] # Toggle between floating and tiling layout
+    r = ['flatten-workspace-tree', 'mode main']           # reset the layout
+    f = ['layout floating tiling', 'mode main']           # float or tile
+    t = ['''exec-and-forget aerospace list-windows --workspace focused --format '%{window-id} %{window-parent-container-layout}' | awk '$2 == "floating" {print $1}' | xargs -I {} aerospace layout --window-id {} tiling''', 'mode main']   # tile every floating window
     backspace = ['close-all-windows-but-current', 'mode main']
-
-    # sticky is not yet supported https://github.com/nikitabobko/AeroSpace/issues/2
-    #s = ['layout sticky tiling', 'mode main']
-
     alt-shift-h = ['join-with left', 'mode main']
     alt-shift-j = ['join-with down', 'mode main']
     alt-shift-k = ['join-with up', 'mode main']

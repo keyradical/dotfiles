@@ -20,4 +20,11 @@ done
 # Disable "Displays have separate Spaces" (recommended for AeroSpace)
 defaults write com.apple.spaces spans-displays -bool true
 
+# ====================
+# Menu bar
+# ====================
+
+# Hide the macOS menu bar; SketchyBar takes its place at the top.
+defaults write NSGlobalDomain _HIHideMenuBar -bool true
+
 echo "Done. Some changes may require logout or restart."

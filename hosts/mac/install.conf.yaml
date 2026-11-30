@@ -8,4 +8,5 @@
       force: false
 
 - link:
-    ~/.config/aerospace: hosts/mac/config/aerospace
+    ~/.config/aerospace:  hosts/mac/config/aerospace
+    ~/.config/sketchybar: hosts/mac/config/sketchybar
