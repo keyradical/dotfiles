@@ -71,11 +71,12 @@ persistent-workspaces = ['1', '2', '3', '4', '5']
     cmd-shift-up =    'swap up'
     cmd-shift-right = 'swap right'
 
-    # Resize: width with Cmd, height with Cmd+Shift (as Omarchy).
-    cmd-minus = 'resize smart -50'
-    cmd-equal = 'resize smart +50'
-    cmd-shift-minus = 'resize smart-opposite -50'
-    cmd-shift-equal = 'resize smart-opposite +50'
+    # Resize on Cmd+Option (Omarchy's SUPER+Alt "resize a little" keys): width,
+    # and height with Shift. Cmd+- and Cmd+= stay with the apps for zoom.
+    cmd-alt-minus = 'resize smart -50'
+    cmd-alt-equal = 'resize smart +50'
+    cmd-alt-shift-minus = 'resize smart-opposite -50'
+    cmd-alt-shift-equal = 'resize smart-opposite +50'
 
     # ---- Workspaces ----
     cmd-1 = 'workspace 1'
