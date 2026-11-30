@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
 #
-# Install the base dotfiles on macOS or Omarchy.
+# Install the dotfiles on macOS or Omarchy.
 #
 # Applies install.conf.yaml, then hosts/<os>/install.conf.yaml (mac or omarchy),
 # and installs what the linked configs need: dotbot, starship, the zsh plugins,
-# Omarchy's CLI tools, the Mojo treesitter parser and, on macOS, SketchyBar. OS packages (zsh, tmux, nvim, a compiler) come from brew or pacman.
-#
-# An overlay repo runs its own install after this one and links its files into
-# the overlay slots (README.md).
+# Omarchy's CLI tools, the Mojo treesitter parser and, on macOS, SketchyBar.
 
 set -euo pipefail
 

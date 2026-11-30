@@ -42,7 +42,6 @@
 [credential "https://gist.github.com"]
 	helper =
 	helper = !\"$(command -v gh || echo /opt/homebrew/bin/gh)\" auth git-credential
-# Overlay slot: another dotfiles repo can link a file here (gitignored).
-# git ignores an include whose file does not exist.
+# Local extras, not tracked. git skips the include when the file is missing.
 [include]
 	path = ~/.config/git/local

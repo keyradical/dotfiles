@@ -26,7 +26,7 @@ config/pi/settings.local.json
 # go there, so it must never be tracked.
 config/zsh/zshenv.local
 
-# Overlay slots: another dotfiles repo links its files into these paths.
+# Local extras, not tracked.
 config/zsh/local.d/
 config/git/local
 # No trailing slash: the slot is a symlink, which git treats as a file.

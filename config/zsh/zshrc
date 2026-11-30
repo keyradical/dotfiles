@@ -199,8 +199,7 @@ done
 # Loaded late so its ls alias wins over ours when eza exists.
 source-plugin omarchy
 
-# Overlay slot: another dotfiles repo can link extra *.zsh files into
-# ~/.config/zsh/local.d/ (gitignored here). They load last.
+# Local extras, not tracked: ~/.config/zsh/local.d/*.zsh load last.
 for f in ~/.config/zsh/local.d/*.zsh(N); do
   source "$f"
 done

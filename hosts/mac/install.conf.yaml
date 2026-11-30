@@ -1,4 +1,4 @@
-# Mac-only dotbot overlay.
+# Mac-only dotbot links.
 # Applied AFTER the shared install.conf.yaml.
 
 - defaults:

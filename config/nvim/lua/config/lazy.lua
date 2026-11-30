@@ -21,8 +21,7 @@ local spec = {
   { import = "plugins" },
 }
 
--- Overlay slot: another dotfiles repo can link extra plugin specs into
--- lua/overlay/plugins/ (gitignored here). They load last, so their opts win.
+-- Local plugin specs, not tracked: lua/overlay/plugins/ loads last, so its opts win.
 if (vim.uv or vim.loop).fs_stat(vim.fn.stdpath("config") .. "/lua/overlay/plugins") then
   table.insert(spec, { import = "overlay.plugins" })
 end
