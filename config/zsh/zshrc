@@ -237,6 +237,10 @@ done
 # opencode
 [ -d "$HOME/.opencode/bin" ] && export PATH="$HOME/.opencode/bin:$PATH"
 
+# Omarchy's aliases and tools (eza, zoxide, fzf, n, t, git and tmux shortcuts).
+# Loaded late so its ls alias wins over ours when eza exists.
+source-plugin omarchy
+
 # Overlay slot: another dotfiles repo can link extra *.zsh files into
 # ~/.config/zsh/local.d/ (gitignored here). They load last.
 for f in ~/.config/zsh/local.d/*.zsh(N); do
