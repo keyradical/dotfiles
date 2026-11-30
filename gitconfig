@@ -12,3 +12,13 @@
 [push]
 	default = current
 	autoSetupRemote = true
+[credential "https://github.com"]
+	helper =
+	helper = !gh auth git-credential
+[credential "https://gist.github.com"]
+	helper =
+	helper = !gh auth git-credential
+# Overlay slot: another dotfiles repo can link a file here (gitignored).
+# git ignores an include whose file does not exist.
+[include]
+	path = ~/.config/git/local

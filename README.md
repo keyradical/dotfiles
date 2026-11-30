@@ -1,6 +1,9 @@
 # dotfiles
 
-Configs for macOS with AeroSpace.
+Configs for macOS (AeroSpace) and Omarchy (Hyprland on Arch Linux).
+
+Omarchy is the model: the same keys and look on both machines. On Omarchy
+these files change only what differs from the Omarchy defaults.
 
 ## Install
 
@@ -19,4 +22,16 @@ configs require unconditionally — dotbot, starship, the zsh plugins, and
 TPM + tmux plugins.
 
 It does **not** install OS packages (zsh, tmux, neovim). Install those with
-brew. `./install` warns at the end if any are missing.
+brew on macOS or pacman on Omarchy. `./install` warns at the end if any are missing.
+
+## Overlay repo
+
+A second, private dotfiles repo can add machine-specific files on top. Its own
+install runs after this one and links files into these slots, which this repo
+ignores:
+
+| Slot | Loaded by |
+|---|---|
+| `config/zsh/local.d/*.zsh` | the end of `zshrc` |
+| `config/git/local` | an `[include]` in `gitconfig` |
+| `config/nvim/lua/overlay/plugins/` | `lua/config/lazy.lua`, after `plugins/` |

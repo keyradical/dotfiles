@@ -1,0 +1,13 @@
+# Omarchy-only dotbot links. Applied AFTER the shared install.conf.yaml.
+#
+# Omarchy owns the desktop (Hyprland, the bar, the theme). Link a file here only
+# when it changes an Omarchy default, one file at a time, so Omarchy updates to
+# every other file keep arriving.
+
+- defaults:
+    link:
+      relink: true
+      create: true
+      force: false
+
+- link: {}

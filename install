@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 #
-# Bootstrap script for this Mac: applies install.conf.yaml, then the AeroSpace
-# links in hosts/mac/install.conf.yaml.
+# Bootstrap script for macOS and Omarchy (Arch Linux): applies install.conf.yaml,
+# then the links for this OS in hosts/<os>/install.conf.yaml (hosts/mac or
+# hosts/omarchy).
 #
 # Beyond linking, this script installs the userspace runtime deps that the
 # linked configs require unconditionally: dotbot, starship (zshrc evals it),
-# the zsh plugins (zshrc sources them), and TPM + tmux plugins.
+# the zsh plugins (zshrc sources them), TPM + tmux plugins, and the Mojo
+# treesitter parser.
 #
 # It does NOT install OS packages (zsh, tmux, nvim, a compiler). Install those
-# with brew.
+# with brew on macOS or pacman on Omarchy.
+#
+# An overlay repo (a second dotfiles repo with machine-specific files) runs its
+# own install after this one and links its files into the overlay slots:
+# config/zsh/local.d/, config/git/local, config/nvim/lua/overlay/.
 
 set -euo pipefail
 
@@ -21,6 +27,16 @@ warn()  { printf '\r[WARN] %s\n' "$*" >&2; }
 die()   { printf '\r[FAIL] %s\n' "$*" >&2; exit 1; }
 
 command_exists() { command -v "$1" >/dev/null 2>&1; }
+
+# hosts/<HOST>/install.conf.yaml holds the links for this OS only.
+case "$(uname -s)" in
+    Darwin) HOST=mac ;;
+    Linux)
+        [[ -d /usr/share/omarchy || -n "${OMARCHY_PATH:-}" ]] \
+            || die "Linux is supported only on Omarchy."
+        HOST=omarchy ;;
+    *) die "Unsupported OS: $(uname -s)" ;;
+esac
 
 # pipx and `pip install --user` drop binaries into ~/.local/bin.
 # config/zsh/zshenv puts that on PATH, but this script runs under bash, which
@@ -39,8 +55,10 @@ install_dotbot() {
         brew install dotbot
     elif command_exists pipx; then
         pipx install dotbot
-    else
+    elif [[ $HOST == mac ]]; then
         die "dotbot needs brew or pipx. Install Homebrew first."
+    else
+        die "dotbot needs pipx. Install it with: sudo pacman -S python-pipx"
     fi
     command_exists dotbot || die "dotbot installed but not on PATH. Add ~/.local/bin to PATH and re-run."
     ok "dotbot installed"
@@ -251,83 +269,10 @@ restore_parked_config() {
 park_untracked_config
 
 run_dotbot "$BASEDIR/install.conf.yaml"
-run_dotbot "$BASEDIR/hosts/mac/install.conf.yaml"
+run_dotbot "$BASEDIR/hosts/$HOST/install.conf.yaml"
 
 # Restore any app data that the legacy-layout migration parked aside.
 restore_parked_config
-
-# ── Claude Code settings (base + local overlay) ─────────────────────────────
-
-# ~/.claude/settings.json is generated, not symlinked. Claude Code has no
-# user-level settings.local.json to merge from, so a base + overlay split has to
-# be resolved here.
-#
-# config/claude/settings.local.json, if present, is merged over the base and is
-# gitignored — for one-off tweaks. In it, a null value DELETES that key from
-# the base, and keys starting with "//" are treated as comments and dropped.
-CLAUDE_SETTINGS_OUT="${HOME}/.claude/settings.json"
-
-info "Generating $CLAUDE_SETTINGS_OUT"
-mkdir -p "${HOME}/.claude"
-
-# Earlier versions symlinked this file into the repo. Leaving the symlink would
-# make the write below edit the tracked file instead of generating a real one.
-if [[ -L "$CLAUDE_SETTINGS_OUT" ]]; then
-    info "Removing legacy settings.json symlink"
-    rm "$CLAUDE_SETTINGS_OUT"
-fi
-
-"$PYTHON_BIN" - "$BASEDIR/config/claude/settings.json" \
-               "$BASEDIR/config/claude/settings.local.json" "$CLAUDE_SETTINGS_OUT" <<'PY'
-import json, os, sys, shutil
-
-base_path, local_path, out_path = sys.argv[1:4]
-
-def load(p):
-    if not os.path.isfile(p):
-        return None
-    with open(p) as f:
-        return json.load(f)
-
-def merge(base, over):
-    for k, v in over.items():
-        if k.startswith("//"):
-            continue
-        if v is None:
-            base.pop(k, None)
-        elif isinstance(v, dict) and isinstance(base.get(k), dict):
-            merge(base[k], v)
-        else:
-            base[k] = v
-    return base
-
-result = load(base_path)
-if result is None:
-    sys.exit(f"missing base config: {base_path}")
-
-applied = []
-over = load(local_path)
-if over is not None:
-    merge(result, over)
-    applied.append(os.path.basename(local_path))
-
-rendered = json.dumps(result, indent=2) + "\n"
-
-# Never clobber unabsorbed /config edits silently: those are made in the Claude
-# Code UI and would otherwise vanish with no trace.
-if os.path.isfile(out_path):
-    with open(out_path) as f:
-        current = f.read()
-    if current != rendered:
-        shutil.copy2(out_path, out_path + ".bak")
-        print(f"[dotfiles] settings.json differed; previous saved to {out_path}.bak")
-
-with open(out_path, "w") as f:
-    f.write(rendered)
-
-print("[dotfiles] overlays applied: " + (", ".join(applied) if applied else "none"))
-PY
-ok "Claude settings generated"
 
 # ── pi (coding agent) settings ────────────────────────────────────────
 
@@ -339,10 +284,13 @@ ok "Claude settings generated"
 # for one-off tweaks on a single box. In it, a null value DELETES that key from
 # the base, and keys starting with "//" are treated as comments and dropped.
 #
-# A small set of local-state keys (lastChangelogVersion, trackingId) is carried
-# forward from any existing generated file so re-running this after a pi
-# update does not lose them or churn the output. The repo base is the source
-# of truth for everything else.
+# A small set of local-state keys is carried forward from any existing
+# generated file so re-running this after a pi update does not lose them or
+# churn the output. The repo base is the source of truth for everything else.
+#
+# The bar for adding a key here: pi writes it, it has no meaning on another
+# box, and losing it is harmless. Anything that reflects a choice you made
+# belongs in config/pi/settings.json instead.
 PI_SETTINGS_OUT="${HOME}/.pi/agent/settings.json"
 
 info "Generating $PI_SETTINGS_OUT"
@@ -362,7 +310,10 @@ base_path, local_path, out_path = sys.argv[1:4]
 # Keys pi mutates that are pure local state, not user intent. Carried forward
 # from the existing generated file so re-running ./install after a pi update
 # neither drops them nor needlessly rewrites the file.
-LOCAL_STATE_KEYS = ("lastChangelogVersion", "trackingId")
+# deviceId: analytics identity, generated once per box.
+# extensionChangelogVersions: which package changelogs have been shown.
+LOCAL_STATE_KEYS = ("lastChangelogVersion", "trackingId", "deviceId",
+                    "extensionChangelogVersions")
 
 def load(p):
     if not os.path.isfile(p):
@@ -421,28 +372,12 @@ ok "pi settings generated"
 # without starship present means an error on every prompt. Install it here.
 if command_exists starship; then
     ok "starship already installed"
-else
+elif [[ $HOST == mac ]]; then
     info "Installing starship via brew..."
     brew install starship
     ok "starship installed"
-fi
-
-# ── Claude Code ─────────────────────────────────────────────────────────────
-
-# This script generates ~/.claude/settings.json, so the binary it configures
-# belongs to this setup too.
-#
-# Use the brew cask so the rest of the mac toolchain keeps managing it (note
-# that brew installs do not auto-update; `brew upgrade` is on you).
-if command_exists claude; then
-    ok "claude already installed ($(claude --version 2>/dev/null || echo 'version unknown'))"
 else
-    info "Installing Claude Code via brew..."
-    if brew install --cask claude-code@latest; then
-        ok "claude installed"
-    else
-        warn "claude install failed — retry: brew install --cask claude-code@latest"
-    fi
+    warn "starship not found. Install it with: sudo pacman -S starship"
 fi
 
 # ── Zsh plugins ─────────────────────────────────────────────────────────────
@@ -511,6 +446,60 @@ if [[ -x "$TPM_DIR/bin/clean_plugins" ]]; then
         || warn "TPM clean_plugins exited non-zero"
 fi
 
+# ── Mojo treesitter parser ──────────────────────────────────────────────────
+
+# nvim-treesitter ships no Mojo grammar and rejects one registered at runtime
+# ("skipping unsupported language: mojo"), so there is no :TSInstall route for
+# it. Build it straight into the site parser dir instead, where Neovim finds it
+# by name with no plugin involvement. Without it Mojo files still highlight,
+# but only from config/nvim/after/syntax/mojo.vim -- keywords, no identifiers.
+#
+# Keep MOJO_TS_REV in step with config/nvim/queries/mojo/highlights.scm, which
+# is vendored from the same tag: queries reference grammar node names.
+MOJO_TS_REPO="https://github.com/dmitry-salin/tree-sitter-mojo"
+MOJO_TS_REV="v1.0.5"
+MOJO_TS_SRC="${HOME}/.cache/dotfiles/tree-sitter-mojo"
+MOJO_PARSER_DIR="${HOME}/.local/share/nvim/site/parser"
+MOJO_STAMP="${MOJO_PARSER_DIR}/.mojo.rev"
+
+install_mojo_parser() {
+    if ! command_exists cc; then
+        warn "cc not found - skipping Mojo treesitter parser"
+        return
+    fi
+    if [[ -f "$MOJO_PARSER_DIR/mojo.so" \
+          && "$(cat "$MOJO_STAMP" 2>/dev/null)" == "$MOJO_TS_REV" ]]; then
+        ok "Mojo treesitter parser already built ($MOJO_TS_REV)"
+        return
+    fi
+
+    info "Building Mojo treesitter parser ($MOJO_TS_REV)..."
+    mkdir -p "$(dirname "$MOJO_TS_SRC")" "$MOJO_PARSER_DIR"
+
+    if [[ -d "$MOJO_TS_SRC/.git" ]]; then
+        git -C "$MOJO_TS_SRC" fetch --quiet --depth 1 origin "$MOJO_TS_REV" \
+            && git -C "$MOJO_TS_SRC" checkout --quiet FETCH_HEAD \
+            || { warn "Could not update tree-sitter-mojo checkout"; return; }
+    else
+        rm -rf "$MOJO_TS_SRC"
+        git clone --quiet --depth 1 --branch "$MOJO_TS_REV" \
+            "$MOJO_TS_REPO" "$MOJO_TS_SRC" \
+            || { warn "Could not clone tree-sitter-mojo"; return; }
+    fi
+
+    # scanner.c is plain C in this grammar, so no -lstdc++ is needed.
+    if cc -o "$MOJO_PARSER_DIR/mojo.so" -I"$MOJO_TS_SRC/src" \
+           "$MOJO_TS_SRC/src/parser.c" "$MOJO_TS_SRC/src/scanner.c" \
+           -shared -Os -fPIC; then
+        echo "$MOJO_TS_REV" > "$MOJO_STAMP"
+        ok "Mojo treesitter parser built"
+    else
+        warn "Mojo parser build failed - nvim falls back to syntax rules"
+    fi
+}
+
+install_mojo_parser
+
 # ── OS package check ────────────────────────────────────────────────────────
 
 # These need a package manager and sudo, so they are out of scope here. Report
@@ -527,7 +516,11 @@ done
 
 if [[ ${#MISSING_PKGS[@]} -gt 0 ]]; then
     warn "Missing OS packages: ${MISSING_PKGS[*]}"
-    warn "Install them with brew. cc comes from: xcode-select --install"
+    if [[ $HOST == mac ]]; then
+        warn "Install them with brew. cc comes from: xcode-select --install"
+    else
+        warn "Install them with: sudo pacman -S <name> (cc comes from base-devel)"
+    fi
 fi
 
 ok "Done."

@@ -17,7 +17,8 @@ export default function (pi: ExtensionAPI) {
 
 		if (event.text.trim().toLowerCase() === "exit") {
 			ctx.shutdown();
-			return { action: "handled" };
+			// pi reads `action`; omp, which loads this file too, reads `handled`.
+			return { action: "handled", handled: true };
 		}
 
 		return { action: "continue" };

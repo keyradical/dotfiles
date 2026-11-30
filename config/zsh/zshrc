@@ -236,3 +236,10 @@ done
 
 # opencode
 [ -d "$HOME/.opencode/bin" ] && export PATH="$HOME/.opencode/bin:$PATH"
+
+# Overlay slot: another dotfiles repo can link extra *.zsh files into
+# ~/.config/zsh/local.d/ (gitignored here). They load last.
+for f in ~/.config/zsh/local.d/*.zsh(N); do
+  source "$f"
+done
+unset f

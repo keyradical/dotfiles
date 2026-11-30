@@ -180,6 +180,10 @@ on-mode-changed = []
     ctrl-alt-shift-8 = 'move-node-to-workspace 8'
     ctrl-alt-shift-9 = 'move-node-to-workspace 9'
 
+    # Move focused window to an existing empty workspace on the same monitor,
+    # or create a new workspace there if none is empty
+    ctrl-alt-shift-n = 'exec-and-forget ~/.config/aerospace/bin/move-to-fresh-workspace.sh'
+
     # See: https://nikitabobko.github.io/AeroSpace/commands#workspace-back-and-forth
     ctrl-alt-tab = 'workspace-back-and-forth'
     # See: https://nikitabobko.github.io/AeroSpace/commands#move-workspace-to-monitor

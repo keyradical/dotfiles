@@ -21,8 +21,22 @@ karabiner_*.json
 # Claude — local-only overrides
 **/.claude/settings.local.json
 
-# Claude — per-machine settings overlay, local to one box
-config/claude/settings.local.json
-
 # pi — local-only settings overrides, one box
 config/pi/settings.local.json
+
+# zsh — per-machine environment, sourced first by zshenv. ~/.config/zsh links
+# into this repo, so anything written there lands in the working tree. API keys
+# go there, so it must never be tracked.
+config/zsh/zshenv.local
+
+# Overlay slots: another dotfiles repo links its files into these paths.
+config/zsh/local.d/
+config/git/local
+config/nvim/lua/overlay/
+
+# Secrets never belong in a repo. Keys come from the environment or the keychain.
+*.pem
+*.key
+.env
+.netrc
+credentials.toml

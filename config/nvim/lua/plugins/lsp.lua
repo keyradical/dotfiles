@@ -1,16 +1,10 @@
 -- LSP configuration for multiple languages
 -- Uses LazyVim's opts pattern for proper integration
 -- Supports: C/C++ (clangd), Python (pyright), Mojo, TableGen, MLIR
-
-local modular_bin = vim.env.HOME .. "/Development/modular/.derived/build/bin"
-
-local function find_lsp(name)
-  local dev_path = modular_bin .. "/" .. name
-  if vim.fn.executable(dev_path) == 1 then
-    return { dev_path }
-  end
-  return { name }
-end
+--
+-- Every server is a plain command found on PATH. Neovim skips a server whose
+-- command is not installed, with no message (the reason is in :LspLog), so a
+-- machine without Mojo or LLVM tools opens those files with highlighting only.
 
 return {
   -- clangd_extensions for enhanced C++ support
@@ -87,21 +81,21 @@ return {
 
         -- Mojo configuration
         mojo = {
-          cmd = find_lsp("mojo-lsp-server"),
+          cmd = { "mojo-lsp-server" },
           filetypes = { "mojo" },
           single_file_support = true,
         },
 
         -- TableGen LSP configuration
         tblgen_lsp_server = {
-          cmd = find_lsp("tblgen-lsp-server"),
+          cmd = { "tblgen-lsp-server" },
           filetypes = { "tablegen" },
           single_file_support = true,
         },
 
-        -- MLIR LSP configuration (using modular's mlir server)
+        -- MLIR LSP configuration (LLVM's mlir-lsp-server)
         mlir_lsp_server = {
-          cmd = find_lsp("modular-lsp-server"),
+          cmd = { "mlir-lsp-server" },
           filetypes = { "mlir" },
           single_file_support = true,
         },
