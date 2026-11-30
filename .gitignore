@@ -2,9 +2,6 @@
 config/nvim/lazy-lock.json
 config/nvim/lazyvim.json
 
-# tmux — plugins installed by TPM at runtime
-config/tmux/plugins/
-
 # Editor noise
 tags
 *~

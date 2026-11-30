@@ -6,8 +6,7 @@
 #
 # Beyond linking, this script installs the userspace runtime deps that the
 # linked configs require unconditionally: dotbot, starship (zshrc evals it),
-# the zsh plugins (zshrc sources them), TPM + tmux plugins, and the Mojo
-# treesitter parser.
+# the zsh plugins (zshrc sources them) and the Mojo treesitter parser.
 #
 # It does NOT install OS packages (zsh, tmux, nvim, a compiler). Install those
 # with brew on macOS or pacman on Omarchy.
@@ -411,41 +410,6 @@ for entry in "${ZSH_PLUGINS[@]}"; do
 done
 ok "zsh plugins ready"
 
-# ── TPM (tmux plugin manager) ───────────────────────────────────────────────
-
-TPM_DIR="${HOME}/.config/tmux/plugins/tpm"
-if [[ -x "$TPM_DIR/tpm" ]]; then
-    :  # TPM main script present and executable
-elif [[ -d "$TPM_DIR/.git" ]]; then
-    :  # already installed via git clone
-elif [[ -d "$TPM_DIR" ]]; then
-    info "TPM directory exists but main script missing — cloning..."
-    rm -rf "$TPM_DIR"
-    mkdir -p "$(dirname "$TPM_DIR")"
-    git clone --depth=1 https://github.com/tmux-plugins/tpm "$TPM_DIR"
-    ok "TPM installed"
-else
-    info "Installing TPM (tmux plugin manager)..."
-    mkdir -p "$(dirname "$TPM_DIR")"
-    git clone --depth=1 https://github.com/tmux-plugins/tpm "$TPM_DIR"
-    ok "TPM installed"
-fi
-
-# Install plugins declared in tmux.conf + remove ones no longer declared.
-# TPM ships these scripts that work headlessly (no prefix+I needed).
-if [[ -x "$TPM_DIR/bin/install_plugins" ]]; then
-    info "Installing tmux plugins via TPM..."
-    "$TPM_DIR/bin/install_plugins" >/dev/null 2>&1 \
-        && ok "tmux plugins installed" \
-        || warn "TPM install_plugins exited non-zero (will be retried on next run)"
-fi
-if [[ -x "$TPM_DIR/bin/clean_plugins" ]]; then
-    info "Cleaning tmux plugins no longer in tmux.conf..."
-    "$TPM_DIR/bin/clean_plugins" >/dev/null 2>&1 \
-        && ok "tmux plugins cleaned" \
-        || warn "TPM clean_plugins exited non-zero"
-fi
-
 # ── Mojo treesitter parser ──────────────────────────────────────────────────
 
 # nvim-treesitter ships no Mojo grammar and rejects one registered at runtime
@@ -526,4 +490,4 @@ fi
 ok "Done."
 echo ""
 echo "  Open a new shell to pick up the changes."
-echo "  For a running tmux: <prefix>:source-file ~/.config/tmux/tmux.conf"
+echo "  For a running tmux: prefix q reloads the config."

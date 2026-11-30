@@ -18,8 +18,8 @@ Re-runs are safe.
 ### What `./install` does and does not do
 
 `./install` links the configs and installs the userspace runtime deps those
-configs require unconditionally — dotbot, starship, the zsh plugins, and
-TPM + tmux plugins.
+configs require unconditionally — dotbot, starship, the zsh plugins and the
+Mojo treesitter parser.
 
 It does **not** install OS packages (zsh, tmux, neovim). Install those with
 brew on macOS or pacman on Omarchy. `./install` warns at the end if any are missing.
