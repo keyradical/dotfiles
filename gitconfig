@@ -12,12 +12,14 @@
 [push]
 	default = current
 	autoSetupRemote = true
+# gh is the GitHub credential helper. GUI apps on macOS run git with a short
+# PATH that lacks Homebrew, so fall back to its path there.
 [credential "https://github.com"]
 	helper =
-	helper = !gh auth git-credential
+	helper = !\"$(command -v gh || echo /opt/homebrew/bin/gh)\" auth git-credential
 [credential "https://gist.github.com"]
 	helper =
-	helper = !gh auth git-credential
+	helper = !\"$(command -v gh || echo /opt/homebrew/bin/gh)\" auth git-credential
 # Overlay slot: another dotfiles repo can link a file here (gitignored).
 # git ignores an include whose file does not exist.
 [include]
