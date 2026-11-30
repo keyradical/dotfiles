@@ -273,6 +273,21 @@ run_dotbot "$BASEDIR/hosts/$HOST/install.conf.yaml"
 # Restore any app data that the legacy-layout migration parked aside.
 restore_parked_config
 
+# ── nvim theme ──────────────────────────────────────────────────────────────
+
+# lua/plugins/theme.lua is the colour scheme spec, as in Omarchy's nvim. On
+# Omarchy it links to the live theme, so `omarchy theme set` also recolours nvim
+# (the hot-reload plugin applies it at once). macOS has no Omarchy theme, so it
+# links to the vendored Tokyo Night spec. The link is gitignored.
+NVIM_THEME_LINK="$BASEDIR/config/nvim/lua/plugins/theme.lua"
+if [[ $HOST == omarchy ]]; then
+    NVIM_THEME_TARGET="${HOME}/.local/state/omarchy/current/theme/neovim.lua"
+else
+    NVIM_THEME_TARGET="$BASEDIR/config/nvim/omarchy/tokyo-night.lua"
+fi
+ln -sfn "$NVIM_THEME_TARGET" "$NVIM_THEME_LINK"
+ok "nvim theme -> $NVIM_THEME_TARGET"
+
 # ── pi (coding agent) settings ────────────────────────────────────────
 
 # ~/.pi/agent/settings.json is generated, not symlinked. Pi rewrites
@@ -377,6 +392,25 @@ elif [[ $HOST == mac ]]; then
     ok "starship installed"
 else
     warn "starship not found. Install it with: sudo pacman -S starship"
+fi
+
+# ── Omarchy's CLI tools ─────────────────────────────────────────────────────
+
+# config/zsh/omarchy uses eza, zoxide, fzf and bat when they exist. Omarchy
+# ships them; on macOS install them with brew.
+OMARCHY_TOOLS=(eza zoxide fzf bat)
+MISSING_TOOLS=()
+for tool in "${OMARCHY_TOOLS[@]}"; do
+    command_exists "$tool" || MISSING_TOOLS+=("$tool")
+done
+if [[ ${#MISSING_TOOLS[@]} -eq 0 ]]; then
+    ok "eza, zoxide, fzf and bat already installed"
+elif [[ $HOST == mac ]]; then
+    info "Installing ${MISSING_TOOLS[*]} via brew..."
+    brew install "${MISSING_TOOLS[@]}" && ok "CLI tools installed" \
+        || warn "brew install ${MISSING_TOOLS[*]} failed"
+else
+    warn "Missing: ${MISSING_TOOLS[*]}. Install them with: sudo pacman -S ${MISSING_TOOLS[*]}"
 fi
 
 # ── Zsh plugins ─────────────────────────────────────────────────────────────
