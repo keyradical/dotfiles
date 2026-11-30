@@ -30,7 +30,7 @@ config/zsh/zshenv.local
 config/zsh/local.d/
 config/git/local
 # No trailing slash: the slot is a symlink, which git treats as a file.
-config/nvim/lua/overlay
+config/nvim/lua/local
 
 # nvim theme: ./install links this to Omarchy's live theme (Omarchy) or to
 # config/nvim/omarchy/tokyo-night.lua (macOS).

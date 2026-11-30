@@ -21,9 +21,9 @@ local spec = {
   { import = "plugins" },
 }
 
--- Local plugin specs, not tracked: lua/overlay/plugins/ loads last, so its opts win.
-if (vim.uv or vim.loop).fs_stat(vim.fn.stdpath("config") .. "/lua/overlay/plugins") then
-  table.insert(spec, { import = "overlay.plugins" })
+-- Local plugin specs, not tracked: lua/local/plugins/ loads last, so its opts win.
+if (vim.uv or vim.loop).fs_stat(vim.fn.stdpath("config") .. "/lua/local/plugins") then
+  table.insert(spec, { import = "local.plugins" })
 end
 
 require("lazy").setup({
