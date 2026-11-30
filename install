@@ -4,8 +4,7 @@
 #
 # Applies install.conf.yaml, then hosts/<os>/install.conf.yaml (mac or omarchy),
 # and installs what the linked configs need: dotbot, starship, the zsh plugins,
-# Omarchy's CLI tools, the Mojo treesitter parser and, on macOS, SketchyBar and
-# AltTab. OS packages (zsh, tmux, nvim, a compiler) come from brew or pacman.
+# Omarchy's CLI tools, the Mojo treesitter parser and, on macOS, SketchyBar. OS packages (zsh, tmux, nvim, a compiler) come from brew or pacman.
 #
 # An overlay repo runs its own install after this one and links its files into
 # the overlay slots (README.md).
@@ -132,8 +131,7 @@ else
     warn "Missing: ${missing[*]}. Install them with: sudo pacman -S ${missing[*]}"
 fi
 
-# macOS: SketchyBar shows the AeroSpace workspaces in the menu bar, AltTab
-# cycles windows on Option+Tab (Omarchy's Alt+Tab).
+# macOS: SketchyBar shows the AeroSpace workspaces in the menu bar.
 if [[ $HOST == mac ]]; then
     command_exists sketchybar || brew install FelixKratz/formulae/sketchybar \
         || warn "SketchyBar install failed"
@@ -141,8 +139,6 @@ if [[ $HOST == mac ]]; then
         brew services start sketchybar >/dev/null 2>&1 \
             || warn "Could not start SketchyBar: brew services start sketchybar"
     fi
-    [[ -d /Applications/AltTab.app ]] || brew install --cask alt-tab \
-        || warn "AltTab install failed"
     [[ -d /Applications/AeroSpace.app ]] \
         || warn "AeroSpace not found: brew install --cask nikitabobko/tap/aerospace"
 fi

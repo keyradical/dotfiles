@@ -104,8 +104,7 @@ persistent-workspaces = ['1', '2', '3', '4', '5']
     cmd-shift-8 = 'move-node-to-workspace --focus-follows-window 8'
     cmd-shift-9 = 'move-node-to-workspace --focus-follows-window 9'
 
-    cmd-tab = 'workspace --wrap-around next'
-    cmd-shift-tab = 'workspace --wrap-around prev'
+    # Cmd+Tab stays the macOS app switcher (macOS keeps it from AeroSpace).
     cmd-ctrl-tab = 'workspace-back-and-forth'
 
     # Move the window to an empty workspace on this monitor (or a new one).
