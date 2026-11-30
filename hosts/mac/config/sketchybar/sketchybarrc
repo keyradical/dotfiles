@@ -9,9 +9,12 @@ PLUGIN_DIR="$CONFIG_DIR/plugins"
 # 38 high: the menu bar on a MacBook with a notch. topmost=on draws above it.
 # notch_width: the notch is 220 points wide (NSScreen auxiliaryTopLeftArea and
 # auxiliaryTopRightArea); SketchyBar assumes 200, which hid the numbers under it.
+# margin: the bar takes every click on its area, so keep it a ~700-point strip
+# in the middle (one value for all screens: 2056-point MacBook, wider monitors
+# get a wider strip). The menu bar outside it stays clickable.
 sketchybar --bar position=top height=38 color=0x00000000 border_width=0 \
   shadow=off blur_radius=0 sticky=on topmost=on padding_left=0 padding_right=0 \
-  notch_width=230
+  notch_width=230 margin=680
 
 sketchybar --default \
   label.font="JetBrainsMono Nerd Font:Bold:12.0" \
