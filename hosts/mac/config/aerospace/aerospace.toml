@@ -5,8 +5,9 @@
 config-version = 2
 
 # SketchyBar shows the workspace numbers in the menu bar (hosts/mac/config/sketchybar).
-# brew services starts it at login; AeroSpace only sends it workspace changes.
-after-startup-command = []
+# brew services starts it at login; AeroSpace starts it too, in case a macOS
+# update dropped that service (a second copy exits at once).
+after-startup-command = ['exec-and-forget sketchybar']
 # Move the highlight at once (no script, no AeroSpace query), then let the bar
 # script redo the dimmed and hidden numbers.
 exec-on-workspace-change = ['/bin/bash', '-c', '''
