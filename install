@@ -25,17 +25,6 @@ case "$(uname -s)" in
     *) die "Unsupported OS: $(uname -s)" ;;
 esac
 
-# Kitty starts from the desktop environment, which does not inherit an
-# interactive shell variable. Keep the host-specific include local to this
-# checkout instead of depending on KITTY_OS being exported system-wide.
-case "$HOST" in
-    omarchy) KITTY_OS=linux ;;
-    mac)     KITTY_OS=macos ;;
-esac
-kitty_os_conf="$BASEDIR/config/kitty/os.conf"
-printf 'include %s.conf\n' "$KITTY_OS" > "$kitty_os_conf"
-ok "kitty host config -> $KITTY_OS.conf"
-
 # pipx installs into ~/.local/bin; this script runs under bash, without zshenv.
 export PATH="${HOME}/.local/bin:${PATH}"
 
