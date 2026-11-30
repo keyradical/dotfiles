@@ -29,13 +29,16 @@ sketchybar --add event aerospace_workspace_change
 # fills from the notch outwards, so add 9 first to read 1..9 from the left.
 for sid in 9 8 7 6 5 4 3 2 1; do
   sketchybar --add item "space.$sid" q \
-    --subscribe "space.$sid" aerospace_workspace_change front_app_switched space_windows_change \
     --set "space.$sid" \
       label="$sid" \
       background.color=0xff7aa2f7 background.corner_radius=5 background.height=20 \
       background.drawing=off \
-      click_script="aerospace workspace $sid" \
-      script="$PLUGIN_DIR/aerospace.sh $sid"
+      click_script="aerospace workspace $sid"
 done
+
+# One hidden item runs the update for all numbers (plugins/aerospace.sh).
+sketchybar --add item spaces q \
+  --set spaces drawing=off updates=on script="$PLUGIN_DIR/aerospace.sh" \
+  --subscribe spaces aerospace_workspace_change front_app_switched space_windows_change
 
 sketchybar --update
