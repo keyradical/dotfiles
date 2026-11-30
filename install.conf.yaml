@@ -38,7 +38,6 @@
     # config/claude/settings.json plus the optional, gitignored
     # config/claude/settings.local.json. Linking it would also mean every
     # /config tweak landed as an uncommitted change in this repo.
-    ~/.claude/hooks:         config/claude/hooks
 
     # ---- pi (coding agent) ----
     # models.json and the local extension are symlinked (pi does not mutate

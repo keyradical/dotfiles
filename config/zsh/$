@@ -1,6 +1,7 @@
 #!/usr/bin/env zsh
-read -p "Are you sure? [y/N]: " -n 1 -r
-echo
-if [[ $REPLY =~ ^[Yy]$ ]]; then
+# Ask before running a command: `$ rm -rf build`.
+if read -q "?Are you sure? [y/N]: "; then
+  echo
   exec "$@"
 fi
+echo

@@ -85,7 +85,9 @@ PROMPT_EOL_MARK=''
 # Enable completions in the middle of a word
 setopt completeinword
 
-# Initialize completions
+# Initialize completions. zsh-completions (cloned by ./install) only adds
+# completion definitions, so it goes on fpath instead of through source-plugin.
+fpath=(~/.local/share/zsh/plugins/zsh-completions/src $fpath)
 autoload -U compinit
 compinit -d ~/.cache/zsh/compdump
 
