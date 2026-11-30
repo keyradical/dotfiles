@@ -32,6 +32,10 @@ config/git/local
 # No trailing slash: the slot is a symlink, which git treats as a file.
 config/nvim/lua/overlay
 
+# nvim theme: ./install links this to Omarchy's live theme (Omarchy) or to
+# config/nvim/omarchy/tokyo-night.lua (macOS).
+config/nvim/lua/plugins/theme.lua
+
 # Secrets never belong in a repo. Keys come from the environment or the keychain.
 *.pem
 *.key
