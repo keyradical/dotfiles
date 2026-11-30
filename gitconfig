@@ -9,9 +9,31 @@
 [alias]
 	wt = worktree
 	amend = commit --amend --no-edit
+	co = checkout
+	br = branch
+	ci = commit
+	st = status
 [push]
 	default = current
 	autoSetupRemote = true
+# Omarchy's git defaults (omacom/omarchy v4.5.0 config/git/config).
+[pull]
+	rebase = true            # Rebase (instead of merge) on pull
+[diff]
+	algorithm = histogram    # Clearer diffs on moved/edited lines
+	colorMoved = plain       # Highlight moved blocks in diffs
+	mnemonicPrefix = true    # More intuitive refs in diff output
+[commit]
+	verbose = true           # Include diff comment in commit message template
+[column]
+	ui = auto                # Output in columns when possible
+[branch]
+	sort = -committerdate    # Sort branches by most recent commit first
+[tag]
+	sort = -version:refname  # Sort version numbers as you would expect
+[rerere]
+	enabled = true           # Record and reuse conflict resolutions
+	autoupdate = true        # Apply stored conflict resolutions automatically
 # gh is the GitHub credential helper. GUI apps on macOS run git with a short
 # PATH that lacks Homebrew, so fall back to its path there.
 [credential "https://github.com"]
