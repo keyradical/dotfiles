@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The AeroSpace workspace numbers inside the macOS menu bar, left of the notch
-# (the centre on a screen without one); the bar itself is transparent. 1-5
-# always, 6-9 when they have windows; click to switch. AeroSpace sends
+# (the centre on a screen without one); the bar itself is transparent. Each
+# screen shows its own workspaces; click a number to switch. AeroSpace sends
 # aerospace_workspace_change and moves the highlight (aerospace.toml).
 
 PLUGIN_DIR="$CONFIG_DIR/plugins"
@@ -35,6 +35,7 @@ done
 # One hidden item runs the update for all numbers (plugins/aerospace.sh).
 sketchybar --add item spaces q \
   --set spaces drawing=off updates=on script="$PLUGIN_DIR/aerospace.sh" \
-  --subscribe spaces aerospace_workspace_change front_app_switched space_windows_change
+  --subscribe spaces aerospace_workspace_change front_app_switched space_windows_change \
+    display_change system_woke
 
 sketchybar --update
