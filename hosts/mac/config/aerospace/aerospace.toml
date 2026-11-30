@@ -10,8 +10,14 @@ config-version = 2
 # SketchyBar shows the workspace numbers in the menu bar (hosts/mac/config/sketchybar).
 # brew services starts it at login; AeroSpace only sends it workspace changes.
 after-startup-command = []
-exec-on-workspace-change = ['/bin/bash', '-c',
-    'sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE']
+# Move the highlight at once (no script, no AeroSpace query), then let the bar
+# script redo the dimmed and hidden numbers.
+exec-on-workspace-change = ['/bin/bash', '-c', '''
+  prev="${AEROSPACE_PREV_WORKSPACE:-$AEROSPACE_FOCUSED_WORKSPACE}"
+  sketchybar --set "space.$prev" background.drawing=off label.color=0xffc0caf5 \
+             --set "space.$AEROSPACE_FOCUSED_WORKSPACE" drawing=on background.drawing=on label.color=0xff1a1b26 \
+             --trigger aerospace_workspace_change FOCUSED_WORKSPACE="$AEROSPACE_FOCUSED_WORKSPACE"
+''']
 
 start-at-login = true
 
