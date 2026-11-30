@@ -25,8 +25,9 @@ sketchybar --default \
 
 sketchybar --add event aerospace_workspace_change
 
-# "q" is just left of the notch, or the centre on a screen without one.
-for sid in 1 2 3 4 5 6 7 8 9; do
+# "q" is just left of the notch, or the centre on a screen without one. It
+# fills from the notch outwards, so add 9 first to read 1..9 from the left.
+for sid in 9 8 7 6 5 4 3 2 1; do
   sketchybar --add item "space.$sid" q \
     --subscribe "space.$sid" aerospace_workspace_change front_app_switched space_windows_change \
     --set "space.$sid" \
