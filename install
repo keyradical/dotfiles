@@ -116,6 +116,8 @@ import os, sys, yaml, shutil
 
 conf = sys.argv[1]
 BASEDIR = os.path.abspath(sys.argv[2])
+import time
+BACKUP_DIR = os.path.expanduser('~/.dotfiles-replaced/' + time.strftime('%Y%m%d-%H%M%S'))
 if not os.path.isfile(conf):
     sys.exit(0)
 
@@ -159,11 +161,13 @@ for item in data:
             parent = os.path.dirname(parent)
 
         if os.path.exists(target):
-            print(f"[dotfiles] Removing conflicting real file/dir: {target}")
-            if os.path.isdir(target):
-                shutil.rmtree(target)
-            else:
-                os.remove(target)
+            # Move it aside, never delete it: on Omarchy this is the seeded
+            # default config, which may hold local edits.
+            home = os.path.expanduser("~")
+            dest = os.path.join(BACKUP_DIR, os.path.relpath(target, home))
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            print(f"[dotfiles] Moving conflicting real file/dir aside: {target} -> {dest}")
+            shutil.move(target, dest)
 PY
 }
 
@@ -287,6 +291,15 @@ else
 fi
 ln -sfn "$NVIM_THEME_TARGET" "$NVIM_THEME_LINK"
 ok "nvim theme -> $NVIM_THEME_TARGET"
+
+# On Omarchy, pi follows the Omarchy theme: omarchy-theme-set-pi writes
+# "theme": "omarchy-system" into the generated settings, so keep it there in the
+# gitignored local overlay, or the next install would drop it.
+PI_LOCAL="$BASEDIR/config/pi/settings.local.json"
+if [[ $HOST == omarchy && ! -f $PI_LOCAL ]]; then
+    printf '{\n  "theme": "omarchy-system"\n}\n' > "$PI_LOCAL"
+    ok "Created $PI_LOCAL (pi follows the Omarchy theme)"
+fi
 
 # ── pi (coding agent) settings ────────────────────────────────────────
 

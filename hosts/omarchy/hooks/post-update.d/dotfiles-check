@@ -1,0 +1,38 @@
+#!/bin/bash
+# Omarchy post-update hook, linked by the dotfiles install into
+# ~/.config/omarchy/hooks/post-update.d/. Omarchy runs it after each update.
+#
+# An Omarchy migration can treat a linked config three ways: skip it (it prints
+# "Preserving symlink-managed ..."), edit it through the link (the change shows
+# in the dotfiles repo as a git diff), or replace the link with a plain file
+# (the dotfiles stop applying). Report the last two so they can be reviewed.
+
+# Keep in step with the link: sections of install.conf.yaml.
+LINKS=(
+  "$HOME/.zshenv" "$HOME/.zprofile" "$HOME/.zshrc" "$HOME/.zlogin" "$HOME/.zlogout"
+  "$HOME/.gitconfig"
+  "$HOME/.config/nvim" "$HOME/.config/tmux" "$HOME/.config/zsh"
+  "$HOME/.config/kitty" "$HOME/.config/git" "$HOME/.config/starship.toml"
+)
+
+broken=()
+for path in "${LINKS[@]}"; do
+  [[ -L $path ]] || broken+=("${path/#$HOME/~}")
+done
+
+dotfiles="$(readlink -f "$HOME/.config/zsh")"
+dotfiles="${dotfiles%/config/zsh}"
+changed="$(git -C "$dotfiles" status --short 2>/dev/null)"
+
+if (( ${#broken[@]} )); then
+  echo "dotfiles: these are no longer links into $dotfiles: ${broken[*]}"
+  echo "  Compare each with the repo copy, keep what you want, then rerun $dotfiles/install."
+  omarchy-notification-send -u normal "Dotfiles links replaced" "${broken[*]}" >/dev/null 2>&1 || true
+fi
+if [[ -n $changed ]]; then
+  echo "dotfiles: the update changed files in $dotfiles:"
+  echo "$changed"
+  echo "  Review with: git -C $dotfiles diff"
+  omarchy-notification-send -u low "Dotfiles changed by the update" "Review: git -C $dotfiles diff" >/dev/null 2>&1 || true
+fi
+exit 0

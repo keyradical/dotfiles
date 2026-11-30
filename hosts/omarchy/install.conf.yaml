@@ -10,4 +10,6 @@
       create: true
       force: false
 
-- link: {}
+- link:
+    # Report links that an Omarchy update replaced or edited.
+    ~/.config/omarchy/hooks/post-update.d/dotfiles-check: hosts/omarchy/hooks/post-update.d/dotfiles-check
