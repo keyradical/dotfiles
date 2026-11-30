@@ -7,8 +7,6 @@
       create: true
       force: false
 
-- clean: ['~']
-
 - create:
     - ~/.config
     - ~/.cache/zsh
