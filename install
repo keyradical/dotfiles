@@ -34,10 +34,11 @@ export PATH="${HOME}/.local/bin:${PATH}"
 
 # ── dotbot ──────────────────────────────────────────────────────────────────
 
-if ! command_exists dotbot; then
+# Also when dotbot is broken: a Homebrew Python upgrade breaks its environment.
+if ! dotbot --version >/dev/null 2>&1; then
     info "Installing dotbot..."
     if command_exists brew; then
-        brew install dotbot
+        brew reinstall dotbot 2>/dev/null || brew install dotbot
     elif command_exists pipx; then
         pipx install dotbot
     elif [[ $HOST == mac ]]; then
