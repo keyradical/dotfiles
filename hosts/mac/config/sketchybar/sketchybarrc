@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SketchyBar laid out like Omarchy's bar: the AeroSpace workspaces on the left
 # (1-5 always, 6-9 only when they have windows, empty ones dimmed, the focused
-# one highlighted; click to switch), the clock in the centre, volume and battery
-# on the right. Tokyo Night colours, as Omarchy's default theme.
+# one highlighted; click to switch), the clock at the centre (right of the notch
+# on a MacBook), volume and battery on the right. Tokyo Night colours, as Omarchy's default theme.
 #
 # Hide the macOS menu bar so this bar replaces it (hosts/mac/macos.sh does it).
 # AeroSpace sends aerospace_workspace_change (see aerospace.toml).
@@ -34,7 +34,9 @@ for sid in 1 2 3 4 5 6 7 8 9; do
       script="$PLUGIN_DIR/aerospace.sh $sid"
 done
 
-sketchybar --add item clock center \
+# "e" is just right of the notch on a MacBook screen, and the centre on a
+# screen without one. "center" would sit behind the notch.
+sketchybar --add item clock e \
   --set clock update_freq=10 script="$PLUGIN_DIR/clock.sh"
 
 sketchybar --add item battery right \
