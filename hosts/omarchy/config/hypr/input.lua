@@ -7,6 +7,7 @@
 hl.config({
   input = {
     kb_options = "ctrl:nocaps,compose:rctrl,grp:alts_toggle",
+    natural_scroll = true,
     touchpad = {
       natural_scroll = true,
     },
