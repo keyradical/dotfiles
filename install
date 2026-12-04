@@ -128,13 +128,14 @@ ok "pi settings generated"
 # ── Tools ───────────────────────────────────────────────────────────────────
 
 # zshrc runs starship unguarded; config/zsh/omarchy uses eza, zoxide, fzf and
-# bat when they exist. Omarchy ships all five; macOS gets them from brew.
+# bat when they exist; the Claude Code status line needs jq. Omarchy ships all
+# six; macOS gets them from brew.
 missing=()
-for tool in starship eza zoxide fzf bat; do
+for tool in starship eza zoxide fzf bat jq; do
     command_exists "$tool" || missing+=("$tool")
 done
 if [[ ${#missing[@]} -eq 0 ]]; then
-    ok "starship, eza, zoxide, fzf and bat already installed"
+    ok "starship, eza, zoxide, fzf, bat and jq already installed"
 elif [[ $HOST == mac ]]; then
     info "Installing ${missing[*]} via brew..."
     brew install "${missing[@]}" || warn "brew install ${missing[*]} failed"
