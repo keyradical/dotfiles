@@ -1,5 +1,6 @@
-# Shared Codex defaults. Project trust is machine-local and stays out of this
-# file because project paths differ between machines.
+# Shared Codex defaults. ./install writes ~/.codex/config.toml from this file
+# and keeps each machine's trusted projects and hook hashes. Do not add those
+# here.
 model = "gpt-6-luna"
 model_reasoning_effort = "xhigh"
 
@@ -7,6 +8,3 @@ model_reasoning_effort = "xhigh"
 status_line = ["model-with-reasoning", "current-dir", "project-name", "hostname", "approval-mode", "weekly-limit", "context-remaining", "five-hour-limit", "context-window-size"]
 status_line_use_colors = true
 screen_reader_detection_done = true
-
-[projects."/home/keyradical/.dotfiles"]
-trust_level = "trusted"

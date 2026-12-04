@@ -96,6 +96,20 @@ fi
 ln -sfn "$nvim_theme" "$BASEDIR/config/nvim/lua/plugins/theme.lua"
 ok "nvim theme -> $nvim_theme"
 
+# ── Claude Code and Codex settings ──────────────────────────────────────────
+
+# Generated, not linked: Claude Code rewrites the file from its own UI. The
+# gitignored settings.local.json is merged on top.
+"$PYTHON_BIN" "$BASEDIR/lib/render-settings.py" "$HOME/.claude/settings.json" \
+    "$BASEDIR/config/claude/settings.json" "$BASEDIR/config/claude/settings.local.json"
+ok "Claude Code settings generated"
+
+# ~/.codex/config.toml: the repo file plus this machine's trusted projects and
+# hook hashes, which Codex writes into it.
+"$PYTHON_BIN" "$BASEDIR/lib/render-codex.py" "$HOME/.codex/config.toml" \
+    "$BASEDIR/config/codex/config.toml"
+ok "Codex config generated"
+
 # ── pi settings ─────────────────────────────────────────────────────────────
 
 # ~/.pi/agent/settings.json is generated, not linked: pi writes local state into

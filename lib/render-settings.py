@@ -3,10 +3,11 @@
 
     render-settings.py OUT BASE [OVERLAY ...] [--keep KEY,...]
 
-Missing overlays are skipped. In an overlay, null deletes a key and keys that
-start with "//" are comments. --keep carries keys the tool itself writes (local
-state) over from the current OUT. A changed OUT is first copied to OUT.bak, so
-edits made in the tool's own UI are never lost silently.
+Missing overlays are skipped. In an overlay, null deletes a key, a list adds
+its new items to the base list, and keys that start with "//" are comments.
+--keep carries keys the tool itself writes (local state) over from the current
+OUT. A changed OUT is first copied to OUT.bak, so edits made in the tool's own
+UI are never lost silently.
 """
 import argparse
 import json
@@ -30,6 +31,8 @@ def merge(base, over):
             base.pop(key, None)
         elif isinstance(value, dict) and isinstance(base.get(key), dict):
             merge(base[key], value)
+        elif isinstance(value, list) and isinstance(base.get(key), list):
+            base[key] += [item for item in value if item not in base[key]]
         else:
             base[key] = value
     return base

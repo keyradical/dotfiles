@@ -27,6 +27,7 @@ config/pi/settings.local.json
 config/zsh/zshenv.local
 
 # Local extras, not tracked.
+config/claude/settings.local.json
 config/zsh/local.d/
 config/git/local
 # No trailing slash: the slot is a symlink, which git treats as a file.
