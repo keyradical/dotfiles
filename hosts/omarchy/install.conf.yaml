@@ -14,5 +14,8 @@
     # Caps Lock as Ctrl, Compose on Right Ctrl.
     ~/.config/hypr/input.lua: hosts/omarchy/config/hypr/input.lua
 
+    # Track window and screen-edge gaps with the rest of the Hyprland look and feel.
+    ~/.config/hypr/looknfeel.lua: hosts/omarchy/config/hypr/looknfeel.lua
+
     # Report links that an Omarchy update replaced or edited.
     ~/.config/omarchy/hooks/post-update.d/dotfiles-check: hosts/omarchy/hooks/post-update.d/dotfiles-check

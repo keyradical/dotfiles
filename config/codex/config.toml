@@ -1,0 +1,12 @@
+# Shared Codex defaults. Project trust is machine-local and stays out of this
+# file because project paths differ between machines.
+model = "gpt-6-luna"
+model_reasoning_effort = "xhigh"
+
+[tui]
+status_line = ["model-with-reasoning", "current-dir", "project-name", "hostname", "approval-mode", "weekly-limit", "context-remaining", "five-hour-limit", "context-window-size"]
+status_line_use_colors = true
+screen_reader_detection_done = true
+
+[projects."/home/keyradical/.dotfiles"]
+trust_level = "trusted"
