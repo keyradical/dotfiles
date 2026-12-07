@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # The AeroSpace workspace numbers inside the macOS menu bar, left of the notch
 # (the centre on a screen without one); the bar itself is transparent. Each
-# screen shows its own workspaces; click a number to switch. AeroSpace sends
-# aerospace_workspace_change and moves the highlight (aerospace.toml).
+# screen shows its own workspaces. AeroSpace sends aerospace_workspace_change
+# and moves the highlight (aerospace.toml).
 
 PLUGIN_DIR="$CONFIG_DIR/plugins"
 
-# 38 high: the menu bar on a MacBook with a notch. topmost=on draws above it.
+# 38 high: the menu bar on a MacBook with a notch. topmost=off keeps the bar
+# under the menu bar, which is transparent, so the numbers show through and the
+# menu bar takes every click. On top, the bar blocked the menu bar icons.
 # notch_width: the notch is 220 points wide (NSScreen auxiliaryTopLeftArea and
 # auxiliaryTopRightArea); SketchyBar assumes 200, which hid the numbers under it.
-# margin: the bar takes every click on its area, so keep it a ~700-point strip
-# in the middle (one value for all screens: 2056-point MacBook, wider monitors
-# get a wider strip). The menu bar outside it stays clickable.
+# margin: keep the bar a strip in the middle; at full width (margin 0) the
+# numbers did not show.
 sketchybar --bar position=top height=38 color=0x00000000 border_width=0 \
-  shadow=off blur_radius=0 sticky=on topmost=on padding_left=0 padding_right=0 \
+  shadow=off blur_radius=0 sticky=on topmost=off padding_left=0 padding_right=0 \
   notch_width=230 margin=680
 
 sketchybar --default \
@@ -31,8 +32,7 @@ for sid in 9 8 7 6 5 4 3 2 1; do
     --set "space.$sid" \
       label="$sid" \
       background.color=0xff7aa2f7 background.corner_radius=5 background.height=20 \
-      background.drawing=off \
-      click_script="aerospace workspace $sid"
+      background.drawing=off
 done
 
 # One hidden item runs the update for all numbers (plugins/aerospace.sh).
