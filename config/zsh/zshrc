@@ -204,3 +204,5 @@ for f in ~/.config/zsh/local.d/*.zsh(N); do
   source "$f"
 done
 unset f
+
+export PATH="/home/keyradical/.pixi/bin:$PATH"
