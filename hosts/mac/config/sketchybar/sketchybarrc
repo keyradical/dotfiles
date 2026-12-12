@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The AeroSpace workspace numbers inside the macOS menu bar, left of the notch
 # (the centre on a screen without one); the bar itself is transparent. Each
-# screen shows its own workspaces. AeroSpace sends aerospace_workspace_change
-# and moves the highlight (aerospace.toml).
+# screen shows its own workspaces as 1-9: 1-9 on the built-in screen, 11-19 on
+# an external one (aerospace/bin/workspaces.sh). AeroSpace sends
+# aerospace_workspace_change and moves the highlight (aerospace.toml).
 
 PLUGIN_DIR="$CONFIG_DIR/plugins"
 
@@ -29,10 +30,12 @@ sketchybar --add event aerospace_workspace_change
 
 # "q" is just left of the notch, or the centre on a screen without one. It
 # fills from the notch outwards, so add 9 first to read 1..9 from the left.
-for sid in 9 8 7 6 5 4 3 2 1; do
+# The item is named after the workspace; plugins/aerospace.sh sets the label
+# and the screen. 11-19 go first, so a screen's own numbers come first.
+for sid in 19 18 17 16 15 14 13 12 11 9 8 7 6 5 4 3 2 1; do
   sketchybar --add item "space.$sid" q \
     --set "space.$sid" \
-      label="$sid" \
+      label="$((sid % 10))" \
       background.color=0xff7aa2f7 background.corner_radius=5 background.height=20 \
       background.drawing=off
 done
@@ -42,5 +45,12 @@ sketchybar --add item spaces q \
   --set spaces drawing=off updates=on script="$PLUGIN_DIR/aerospace.sh" \
   --subscribe spaces aerospace_workspace_change front_app_switched space_windows_change \
     display_change system_woke
+
+# After a screen comes or goes, move the windows of the missing screen's
+# workspaces to the one left, and back when it returns (workspaces.sh).
+sketchybar --add item screens q \
+  --set screens drawing=off updates=on \
+    script="$HOME/.config/aerospace/bin/workspaces.sh reconcile" \
+  --subscribe screens display_change system_woke
 
 sketchybar --update

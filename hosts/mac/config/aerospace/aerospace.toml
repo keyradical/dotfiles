@@ -30,7 +30,31 @@ on-focused-monitor-changed = ['move-mouse monitor-lazy-center',
     'exec-and-forget sketchybar --trigger aerospace_workspace_change']
 automatically-unhide-macos-hidden-apps = false
 
-persistent-workspaces = ['1', '2', '3', '4', '5']
+# Each screen has its own workspaces 1-9, as on Omarchy: the built-in screen
+# owns 1-9 and an external screen 11-19 (bin/workspaces.sh). The pins use the
+# monitor name, because which screen is main changes between home and office.
+# With one screen, AeroSpace puts the other set there too.
+persistent-workspaces = ['1', '2', '3', '4', '5', '11', '12', '13', '14', '15']
+
+[workspace-to-monitor-force-assignment]
+    1 = 'built-in'
+    2 = 'built-in'
+    3 = 'built-in'
+    4 = 'built-in'
+    5 = 'built-in'
+    6 = 'built-in'
+    7 = 'built-in'
+    8 = 'built-in'
+    9 = 'built-in'
+    11 = '^(?!.*built-in)'
+    12 = '^(?!.*built-in)'
+    13 = '^(?!.*built-in)'
+    14 = '^(?!.*built-in)'
+    15 = '^(?!.*built-in)'
+    16 = '^(?!.*built-in)'
+    17 = '^(?!.*built-in)'
+    18 = '^(?!.*built-in)'
+    19 = '^(?!.*built-in)'
 
 [key-mapping]
     preset = 'qwerty'
@@ -84,42 +108,48 @@ persistent-workspaces = ['1', '2', '3', '4', '5']
     cmd-alt-shift-equal = 'resize smart-opposite +50'
 
     # ---- Workspaces ----
-    cmd-1 = 'workspace 1'
-    cmd-2 = 'workspace 2'
-    cmd-3 = 'workspace 3'
-    cmd-4 = 'workspace 4'
-    cmd-5 = 'workspace 5'
-    cmd-6 = 'workspace 6'
-    cmd-7 = 'workspace 7'
-    cmd-8 = 'workspace 8'
-    cmd-9 = 'workspace 9'
+    # Workspace N of the focused screen (bin/workspaces.sh).
+    cmd-1 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh focus 1'
+    cmd-2 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh focus 2'
+    cmd-3 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh focus 3'
+    cmd-4 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh focus 4'
+    cmd-5 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh focus 5'
+    cmd-6 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh focus 6'
+    cmd-7 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh focus 7'
+    cmd-8 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh focus 8'
+    cmd-9 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh focus 9'
 
-    # Move the window to workspace N and follow it.
-    cmd-shift-1 = 'move-node-to-workspace --focus-follows-window 1'
-    cmd-shift-2 = 'move-node-to-workspace --focus-follows-window 2'
-    cmd-shift-3 = 'move-node-to-workspace --focus-follows-window 3'
-    cmd-shift-4 = 'move-node-to-workspace --focus-follows-window 4'
-    cmd-shift-5 = 'move-node-to-workspace --focus-follows-window 5'
-    cmd-shift-6 = 'move-node-to-workspace --focus-follows-window 6'
-    cmd-shift-7 = 'move-node-to-workspace --focus-follows-window 7'
-    cmd-shift-8 = 'move-node-to-workspace --focus-follows-window 8'
-    cmd-shift-9 = 'move-node-to-workspace --focus-follows-window 9'
+    # Move the window to workspace N of this screen and follow it.
+    cmd-shift-1 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh move 1'
+    cmd-shift-2 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh move 2'
+    cmd-shift-3 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh move 3'
+    cmd-shift-4 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh move 4'
+    cmd-shift-5 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh move 5'
+    cmd-shift-6 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh move 6'
+    cmd-shift-7 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh move 7'
+    cmd-shift-8 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh move 8'
+    cmd-shift-9 = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh move 9'
 
     # Cmd+Tab stays the macOS app switcher (macOS keeps it from AeroSpace).
     cmd-ctrl-tab = 'workspace-back-and-forth'
 
-    # Move the window to an empty workspace on this monitor (or a new one).
-    cmd-alt-n = 'exec-and-forget ~/.config/aerospace/bin/move-to-fresh-workspace.sh'
+    # Move the window to the first empty workspace of this screen.
+    cmd-alt-n = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh fresh'
 
     # ---- Monitors ----
+    # Focus the next or previous screen (Omarchy Ctrl+Alt+Tab).
+    ctrl-alt-tab =       'focus-monitor --wrap-around next'
+    ctrl-alt-shift-tab = 'focus-monitor --wrap-around prev'
     cmd-ctrl-shift-left =  'move-node-to-monitor --focus-follows-window left'
     cmd-ctrl-shift-down =  'move-node-to-monitor --focus-follows-window down'
     cmd-ctrl-shift-up =    'move-node-to-monitor --focus-follows-window up'
     cmd-ctrl-shift-right = 'move-node-to-monitor --focus-follows-window right'
-    cmd-alt-shift-left =  'move-workspace-to-monitor left'
-    cmd-alt-shift-down =  'move-workspace-to-monitor down'
-    cmd-alt-shift-up =    'move-workspace-to-monitor up'
-    cmd-alt-shift-right = 'move-workspace-to-monitor right'
+    # Move the workspace to the screen in that direction. AeroSpace does not
+    # move a pinned workspace, so the script moves its windows.
+    cmd-alt-shift-left =  'exec-and-forget ~/.config/aerospace/bin/workspaces.sh to-monitor left'
+    cmd-alt-shift-down =  'exec-and-forget ~/.config/aerospace/bin/workspaces.sh to-monitor down'
+    cmd-alt-shift-up =    'exec-and-forget ~/.config/aerospace/bin/workspaces.sh to-monitor up'
+    cmd-alt-shift-right = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh to-monitor right'
 
     # ---- Service mode ----
     ctrl-alt-shift-esc = 'mode service'
