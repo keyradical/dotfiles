@@ -33,5 +33,9 @@
     # On a new machine, then run: omarchy plugin enable keyradical.keyboard-layout
     ~/.config/omarchy/plugins/keyradical.keyboard-layout: hosts/omarchy/config/omarchy/plugins/keyradical.keyboard-layout
 
+    # Suspend after 30 minutes without input.
+    # On a new machine, then run: omarchy plugin enable keyradical.auto-suspend
+    ~/.config/omarchy/plugins/keyradical.auto-suspend: hosts/omarchy/config/omarchy/plugins/keyradical.auto-suspend
+
     # Report links that an Omarchy update replaced or edited.
     ~/.config/omarchy/hooks/post-update.d/dotfiles-check: hosts/omarchy/hooks/post-update.d/dotfiles-check

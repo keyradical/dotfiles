@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "keyradical.auto-suspend",
+  "name": "Auto suspend",
+  "version": "1.0.0",
+  "author": "keyradical",
+  "description": "Suspends the computer after 30 minutes without input.",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}
