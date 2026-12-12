@@ -205,4 +205,4 @@ for f in ~/.config/zsh/local.d/*.zsh(N); do
 done
 unset f
 
-export PATH="/home/keyradical/.pixi/bin:$PATH"
+export PATH="$HOME/.pixi/bin:$PATH"
