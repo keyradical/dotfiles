@@ -23,5 +23,15 @@
     ~/.config/hypr/autorotate.lua: hosts/omarchy/config/hypr/autorotate.lua
     ~/.config/hypr/autorotate.sh:  hosts/omarchy/config/hypr/autorotate.sh
 
+    # US, UK and Polish; Super+I switches. Written by: omarchy setup keyboard
+    ~/.config/omarchy/keyboard-layouts: hosts/omarchy/config/omarchy/keyboard-layouts
+
+    # Show the keyboard layout on screen when it changes (started by autostart.lua).
+    ~/.config/hypr/layout-osd.sh: hosts/omarchy/config/hypr/layout-osd.sh
+
+    # Bar label US/UK instead of EN for both: a clone of omarchy.keyboard-layout.
+    # On a new machine, then run: omarchy plugin enable keyradical.keyboard-layout
+    ~/.config/omarchy/plugins/keyradical.keyboard-layout: hosts/omarchy/config/omarchy/plugins/keyradical.keyboard-layout
+
     # Report links that an Omarchy update replaced or edited.
     ~/.config/omarchy/hooks/post-update.d/dotfiles-check: hosts/omarchy/hooks/post-update.d/dotfiles-check
