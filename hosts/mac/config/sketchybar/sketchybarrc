@@ -6,15 +6,17 @@
 
 PLUGIN_DIR="$CONFIG_DIR/plugins"
 
-# 38 high: the menu bar on a MacBook with a notch. topmost=off keeps the bar
-# under the menu bar, which is transparent, so the numbers show through and the
-# menu bar takes every click. On top, the bar blocked the menu bar icons.
+# 38 high: the menu bar on a MacBook with a notch. topmost=window keeps the bar
+# at the top, above windows but under the transparent menu bar, so the numbers
+# show through and the menu bar takes every click (the numbers too). With
+# topmost=on the bar blocked the menu bar icons; with topmost=off SketchyBar
+# moves it below the menu bar.
 # notch_width: the notch is 220 points wide (NSScreen auxiliaryTopLeftArea and
 # auxiliaryTopRightArea); SketchyBar assumes 200, which hid the numbers under it.
-# margin: keep the bar a strip in the middle; at full width (margin 0) the
-# numbers did not show.
+# margin: on a screen without a notch the menu bar is lower than the bar, and
+# the band below it takes clicks from windows, so keep the bar to the middle.
 sketchybar --bar position=top height=38 color=0x00000000 border_width=0 \
-  shadow=off blur_radius=0 sticky=on topmost=off padding_left=0 padding_right=0 \
+  shadow=off blur_radius=0 sticky=on topmost=window padding_left=0 padding_right=0 \
   notch_width=230 margin=680
 
 sketchybar --default \
