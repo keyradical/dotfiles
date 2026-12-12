@@ -17,5 +17,11 @@
     # Track window and screen-edge gaps with the rest of the Hyprland look and feel.
     ~/.config/hypr/looknfeel.lua: hosts/omarchy/config/hypr/looknfeel.lua
 
+    # Rotate the screen with the laptop. autorotate.lua limits it to the ROG Flow
+    # X13, which needs: sudo pacman -S iio-sensor-proxy
+    ~/.config/hypr/autostart.lua:  hosts/omarchy/config/hypr/autostart.lua
+    ~/.config/hypr/autorotate.lua: hosts/omarchy/config/hypr/autorotate.lua
+    ~/.config/hypr/autorotate.sh:  hosts/omarchy/config/hypr/autorotate.sh
+
     # Report links that an Omarchy update replaced or edited.
     ~/.config/omarchy/hooks/post-update.d/dotfiles-check: hosts/omarchy/hooks/post-update.d/dotfiles-check
