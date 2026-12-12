@@ -17,6 +17,11 @@
     # Track window and screen-edge gaps with the rest of the Hyprland look and feel.
     ~/.config/hypr/looknfeel.lua: hosts/omarchy/config/hypr/looknfeel.lua
 
+    # SUPER+Return and the browser keys go back to the open window;
+    # SUPER+Alt+Return starts a new terminal.
+    ~/.config/hypr/bindings.lua:       hosts/omarchy/config/hypr/bindings.lua
+    ~/.config/hypr/browser-focus.sh:   hosts/omarchy/config/hypr/browser-focus.sh
+
     # Rotate the screen with the laptop. autorotate.lua limits it to the ROG Flow
     # X13, which needs: sudo pacman -S iio-sensor-proxy
     ~/.config/hypr/autostart.lua:  hosts/omarchy/config/hypr/autostart.lua

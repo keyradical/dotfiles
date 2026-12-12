@@ -69,7 +69,10 @@ persistent-workspaces = ['1', '2', '3', '4', '5', '11', '12', '13', '14', '15']
 
 [mode.main.binding]
     # ---- Apps (Omarchy SUPER+Return, SUPER+Shift+letter) ----
-    cmd-enter = 'exec-and-forget open -na kitty'
+    # Cmd+Return goes back to the open terminal (open -a starts kitty only when
+    # it is not running); Cmd+Option+Return starts a new one.
+    cmd-enter = 'exec-and-forget open -a kitty'
+    cmd-alt-enter = 'exec-and-forget open -na kitty'
     cmd-shift-enter = 'exec-and-forget open -a "Brave Browser"'
     cmd-shift-b = 'exec-and-forget open -a "Brave Browser"'
     cmd-shift-f = 'exec-and-forget open -a Finder'
