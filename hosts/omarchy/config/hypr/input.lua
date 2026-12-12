@@ -2,14 +2,19 @@
 --   ctrl:nocaps      Caps Lock is Ctrl, as on the Mac.
 --   compose:rctrl    Compose moves from Shift+Caps Lock to Right Ctrl
 --                    (Right Alt stays free for Polish letters).
---   grp:alts_toggle  both Alt keys switch the layout; Omarchy's, kept because
---                    this list replaces Omarchy's.
+-- Do not add grp:alts_toggle: it makes Right Alt a plain Alt in every layout, so
+-- the Polish letters stop working. Super+I switches the layout.
 hl.config({
   input = {
-    kb_options = "ctrl:nocaps,compose:rctrl,grp:alts_toggle",
+    kb_options = "ctrl:nocaps,compose:rctrl",
     natural_scroll = true,
     touchpad = {
       natural_scroll = true,
     },
   },
 })
+
+-- Omarchy binds Right Alt to push-to-talk dictation when a dictation app is
+-- installed. Bindings follow the first layout (US), so it would also take Right
+-- Alt from the Polish letters. Alt+Space still toggles dictation.
+hl.unbind("ALT + Alt_R")
