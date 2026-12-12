@@ -151,6 +151,10 @@ persistent-workspaces = ['1', '2', '3', '4', '5', '11', '12', '13', '14', '15']
     cmd-alt-shift-up =    'exec-and-forget ~/.config/aerospace/bin/workspaces.sh to-monitor up'
     cmd-alt-shift-right = 'exec-and-forget ~/.config/aerospace/bin/workspaces.sh to-monitor right'
 
+    # ---- System ----
+    # Lock the screen (Omarchy SUPER+Ctrl+L): sends the macOS shortcut Ctrl+Cmd+Q.
+    cmd-ctrl-l = '''exec-and-forget osascript -e 'tell application "System Events" to keystroke "q" using {control down, command down}' '''
+
     # ---- Service mode ----
     ctrl-alt-shift-esc = 'mode service'
 
