@@ -9,6 +9,8 @@ flock -n 9 || exit 0
 last=""
 while IFS= read -r event; do
   [[ $event == "activelayout>>"* ]] || continue
+  # fcitx5's virtual keyboard announces US whenever a text window gets focus.
+  [[ $event == "activelayout>>hl-virtual-keyboard"* ]] && continue
   layout="${event#*,}" # "keyboard name,English (US)"
   [[ $layout == "$last" ]] && continue
   last="$layout"
