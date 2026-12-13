@@ -13,6 +13,13 @@ hl.config({
     gaps_out = 0,
   },
 })
+
+-- Two columns fill the screen. Omarchy's 0.49 leaves a strip on each side.
+hl.config({
+  scrolling = {
+    column_width = 0.5,
+  },
+})
 -- hl.config({
 --   general = {
 --     -- No gaps between windows or borders.
